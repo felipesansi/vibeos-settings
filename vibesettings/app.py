@@ -191,7 +191,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
                 self.card("Perfis de energia", "power-profiles-daemon não detectado.")
             self.action_row("Ação ao fechar a tampa", "A alteração grava uma configuração específica do VibeOS em systemd-logind e solicita autenticação do administrador via Polkit. Em alguns sistemas, é necessário reiniciar para aplicar.",
                 [("Suspender", "lid:suspend"), ("Hibernar", "lid:hibernate"),
-                 ("Não fazer nada", "lid:ignore"), ("Desligar", "lid:poweroff")])
+                 ("Não fazer nada", "lid:ignore"), ("Desligar", "lid:poweroff"),
+                 ("Restaurar padrão", "lid:default")])
             self.action_row("Ações imediatas", "Solicita autenticação via Polkit antes de enviar a ação ao systemd.",
                 [("Suspender agora", "lid:suspend-now"), ("Hibernar agora", "lid:hibernate-now")])
             self.card("Observação", "A hibernação só funciona se estiver configurada no sistema. Docking stations e políticas corporativas podem sobrescrever a ação.")

@@ -29,7 +29,7 @@ def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:
         if stripped.startswith("Sources:"):
             section = "sources"
             continue
-        if stripped.endswith(":") and stripped in {"Filters:", "Streams:"}:
+        if stripped.endswith(":") and stripped not in {"Sinks:", "Sources:"}:
             section = None
         if section:
             match = re.match(r"([* ]?)\s*(\d+)\.\s+(.+)", stripped)

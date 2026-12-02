@@ -37,7 +37,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         subtitle.add_css_class("dim-label")
         subtitle.set_halign(Gtk.Align.START)
         sidebar.append(subtitle)
-        sidebar.append(Gtk.Separator())
+        sidebar.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         self.content.set_hexpand(True)
         self.content.set_margin_top(28)
@@ -121,10 +121,16 @@ class SettingsWindow(Gtk.ApplicationWindow):
             ok, message = controls.set_power_profile(action.split(":", 1)[1])
         else:
             ok, message = controls.perform(action)
-        dialog = Gtk.AlertDialog()
-        dialog.set_message("Concluído" if ok else "Não foi possível aplicar")
-        dialog.set_detail(message or ("Configuração aplicada." if ok else "Verifique suporte e permissões."))
-        dialog.show(self)
+        dialog = Gtk.MessageDialog(
+            transient_for=self,
+            modal=True,
+            message_type=Gtk.MessageType.INFO if ok else Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE,
+            text="Concluído" if ok else "Não foi possível aplicar",
+        )
+        dialog.format_secondary_text(message or ("Configuração aplicada." if ok else "Verifique suporte e permissões."))
+        dialog.connect("response", lambda window, _response: window.destroy())
+        dialog.present()
 
     def show_page(self, _button, page_id):
         self.clear_content()

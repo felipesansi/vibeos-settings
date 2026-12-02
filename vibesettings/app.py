@@ -141,6 +141,34 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.content.append(frame)
 
     def run_action(self, _button, action):
+        if action.startswith("lid:"):
+            verb = action.split(":", 1)[1]
+            warning = (
+                "Esta operação altera o comportamento de energia do computador. "
+                "A opção 'Não fazer nada' pode deixar o notebook ligado ao fechar a tampa. "
+                "A hibernação depende de swap e suporte do kernel. Alterações da tampa "
+                "exigem reinicialização para serem aplicadas. Deseja continuar?"
+            )
+            confirm = Gtk.MessageDialog(
+                transient_for=self,
+                modal=True,
+                message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.YES_NO,
+                text="Confirmar alteração de energia",
+            )
+            confirm.format_secondary_text(warning)
+            confirm.connect(
+                "response",
+                lambda window, response: (
+                    window.destroy(),
+                    self.execute_action(action) if response == Gtk.ResponseType.YES else None,
+                ),
+            )
+            confirm.present()
+            return
+        self.execute_action(action)
+
+    def execute_action(self, action):
         if action.startswith("profile:"):
             ok, message = controls.set_power_profile(action.split(":", 1)[1])
         elif action.startswith("lid:"):

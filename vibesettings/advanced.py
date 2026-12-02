@@ -67,11 +67,38 @@ def set_night_temperature(temp: int) -> tuple[bool, str]:
 def reset_night_temperature() -> tuple[bool, str]:
     return run(["gammastep", "-x"])
 
+def color_profile_options() -> list[tuple[str, str, str]]:
+    if not shutil.which("colormgr"):
+        return []
+    ok_devices, devices_text = run(["colormgr", "get-devices"])
+    ok_profiles, profiles_text = run(["colormgr", "get-profiles"])
+    if not ok_devices or not ok_profiles:
+        return []
+    devices = re.findall(r"(?m)^Device ID:\\s*(\\S+)", devices_text)
+    profiles = re.findall(r"(?m)^Profile ID:\\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)", profiles_text)
+    options = []
+    for device in devices[:4]:
+        if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):
+            continue
+        for profile in profiles[:8]:
+            options.append((device, profile, profile.rsplit("/", 1)[-1][:36]))
+    return options
+
+def apply_color_profile(device: str, profile: str) -> tuple[bool, str]:
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):
+        return False, "Identificador de monitor inválido."
+    if not re.fullmatch(r"/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+", profile):
+        return False, "Identificador de perfil ICC inválido."
+    ok, message = run(["colormgr", "device-add-profile", device, profile])
+    if not ok:
+        return False, message
+    return run(["colormgr", "device-make-profile-default", device, profile])
+
 def color_profile_status() -> str:
     if not shutil.which("colormgr"):
         return "colormgr não instalado; gerenciamento ICC não disponível."
-    ok, output = run(["colormgr", "get-devices"])
-    return output if ok and output else "Nenhum dispositivo de cor listado pelo colord."
+    options = color_profile_options()
+    return f"{len(options)} combinação(ões) de monitor/perfil ICC encontrada(s)." if options else "colord não retornou monitores e perfis ICC utilizáveis."
 
 def keyboard_backlights() -> list[tuple[str, int, int]]:
     root = Path("/sys/class/leds")

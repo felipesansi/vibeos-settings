@@ -2,7 +2,9 @@
 
 Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 
-## Recursos da versão 0.3.0
+## Recursos da versão 0.4.0
+
+A versão 0.4 aprimora a segurança das ações de energia, a identificação de perfis ICC por monitor e a separação entre dispositivos de áudio e endpoints.
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
 - Brilho de tela via brightnessctl.
@@ -50,7 +52,7 @@ Use o Python do sistema quando o PyGObject tiver sido instalado pelos pacotes da
 bash packaging/build-deb.sh
 ```
 
-O pacote será criado em `dist/vibeos-settings_0.3.0_all.deb`. Para instalar:
+O pacote será criado em `dist/vibeos-settings_0.4.0_all.deb`. Para instalar:
 
 ```bash
 sudo apt install ./dist/vibeos-settings_0.3.0_all.deb

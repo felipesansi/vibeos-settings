@@ -47,7 +47,7 @@ def lid_helper_path() -> str | None:
     return str(candidate) if candidate.is_file() else None
 
 def set_lid_action(action: str) -> tuple[bool, str]:
-    if action not in {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now"}:
+    if action not in {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default"}:
         return False, "Ação de energia inválida."
     helper = lid_helper_path()
     if not helper:

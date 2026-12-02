@@ -31,6 +31,25 @@ class AdvancedTests(unittest.TestCase):
         self.assertFalse(ok)
         run.assert_not_called()
 
+    def test_icc_profiles_are_limited_to_profiles_associated_with_device(self):
+        device_output = """Object Path: /org/freedesktop/ColorManager/devices/display_one
+Device ID: display_one
+Profile 1: /org/freedesktop/ColorManager/profiles/profile_srgb
+Object Path: /org/freedesktop/ColorManager/devices/display_two
+Device ID: display_two
+Profile 1: /org/freedesktop/ColorManager/profiles/profile_p3
+"""
+        with patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/colormgr"), \\
+             patch("vibesettings.advanced.run", return_value=(True, device_output)):
+            options = advanced.color_profile_options()
+        self.assertEqual(
+            options,
+            [
+                ("display_one", "/org/freedesktop/ColorManager/profiles/profile_srgb", "profile_srgb"),
+                ("display_two", "/org/freedesktop/ColorManager/profiles/profile_p3", "profile_p3"),
+            ],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

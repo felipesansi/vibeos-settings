@@ -1,31 +1,30 @@
 # VibeOS Settings
 
-Central de configurações nativa para Linux, com interface GTK 4 e navegação lateral.
+Central de configurações GTK 4 para Linux Mint e distribuições Linux compatíveis.
 
-## Funcionalidades do MVP
+## Recursos da versão 0.2
 
-- Visão geral do sistema operacional, kernel e arquitetura.
-- Leitura básica do estado da bateria.
-- Diagnóstico das integrações NetworkManager, PipeWire/PulseAudio, Bluetooth, brilho e perfis de energia.
-- Páginas iniciais para energia, tela, som, rede e dispositivos.
-- Verificações somente leitura: esta versão não altera configurações do sistema nem executa comandos privilegiados.
+- Visão geral do sistema, kernel, arquitetura e bateria.
+- Diagnóstico das ferramentas e serviços locais.
+- Brilho em passos de 5% via brightnessctl.
+- Volume e mute em passos de 5% via PipeWire/wireplumber (wpctl).
+- Rádio Wi-Fi via NetworkManager (nmcli).
+- Bluetooth via BlueZ (bluetoothctl).
+- Perfis de energia via power-profiles-daemon (powerprofilesctl).
+- Comandos fixos, sem shell, disparados somente por clique explícito.
 
-## Requisitos
+Os controles aparecem apenas quando a ferramenta correspondente é detectada. O resultado depende também de permissões, serviço ativo, driver e hardware. O app não usa sudo nem altera arquivos privilegiados.
 
-- Linux Mint ou distribuição Linux compatível.
-- Python 3.10 ou superior.
-- GTK 4 e PyGObject.
-
-No Linux Mint/Ubuntu, instale as dependências:
+## Instalar dependências no Linux Mint
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-gi gir1.2-gtk-4.0
+sudo apt install -y python3 python3-gi gir1.2-gtk-4.0 network-manager bluez brightnessctl pipewire-bin wireplumber power-profiles-daemon
 ```
 
-## Executar
+Alguns pacotes podem não estar disponíveis ou não ser necessários em todas as versões do Mint. Instale apenas os que correspondem aos recursos desejados.
 
-Clone o repositório e execute:
+## Executar a partir do código
 
 ```bash
 git clone https://github.com/felipesansi/vibeos-settings.git
@@ -33,21 +32,22 @@ cd vibeos-settings
 python3 -m vibesettings
 ```
 
-Ou use o script:
+Se o Python padrão não encontrar PyGObject, execute com o Python do sistema (normalmente /usr/bin/python3), pois o pacote GTK é fornecido pela distribuição.
+
+## Gerar pacote DEB
 
 ```bash
-bash scripts/run.sh
+bash packaging/build-deb.sh
 ```
 
-## Segurança
+O script cria um pacote local em dist/. Ele não instala o pacote automaticamente.
 
-- Não solicita nem armazena senhas.
-- Não altera configurações do computador nesta versão.
-- Operações administrativas futuras deverão solicitar autorização explícita via Polkit.
-- Recursos não detectados são apresentados como indisponíveis, sem simular suporte.
+## Limitações conhecidas
 
-## Roadmap
+- Tampa do notebook, suspensão e hibernação ainda não são configuráveis.
+- Seleção avançada de dispositivos de áudio e microfone ainda não está implementada.
+- Perfis ICC, gamma e modo noturno dependem do compositor e do driver e ainda não são alterados.
+- Teclado iluminado e sensores dependem do hardware e ainda não têm controles.
+- O pacote DEB e a interface precisam ser validados no equipamento-alvo antes de uso diário.
 
-Consulte [docs/ROADMAP.md](docs/ROADMAP.md).
-
-**Estado:** MVP inicial publicado; ainda precisa ser executado e validado no Linux Mint.
+Consulte [ROADMAP](docs/ROADMAP.md) e [SECURITY](docs/SECURITY.md).

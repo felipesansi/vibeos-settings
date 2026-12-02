@@ -1,7 +1,7 @@
 from __future__ import annotations
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gio
+from gi.repository import Gtk, Gio, Gdk
 from .system_probe import collect_system_info, get_battery_status, get_tool_status
 from . import controls
 
@@ -20,6 +20,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         super().__init__(application=app, title="VibeOS Settings")
         self.set_default_size(1120, 760)
         self.add_css_class("vibe-window")
+        self.install_styles()
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         self.set_child(root)
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -38,13 +39,18 @@ class SettingsWindow(Gtk.ApplicationWindow):
         subtitle.set_halign(Gtk.Align.START)
         sidebar.append(subtitle)
         sidebar.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_hexpand(True)
+        scroller.set_vexpand(True)
         self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         self.content.set_hexpand(True)
         self.content.set_margin_top(28)
         self.content.set_margin_bottom(24)
         self.content.set_margin_start(28)
         self.content.set_margin_end(28)
-        root.append(self.content)
+        scroller.set_child(self.content)
+        root.append(scroller)
         for page_id, title, icon in PAGES:
             button = Gtk.Button()
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -63,6 +69,24 @@ class SettingsWindow(Gtk.ApplicationWindow):
         footer.set_halign(Gtk.Align.START)
         sidebar.append(footer)
         self.show_page(None, "overview")
+
+    def install_styles(self):
+        css = b"""
+        .vibe-window { background: #f4f6fa; color: #172033; }
+        .sidebar { background: #e9edf5; padding: 14px; border-radius: 18px; }
+        .brand { font-size: 28px; font-weight: 800; color: #3157a4; }
+        .page-title { font-size: 30px; font-weight: 750; }
+        .info-card { background: #ffffff; border: 1px solid #dce2ed; border-radius: 16px; padding: 16px; }
+        .card-value { font-size: 15px; font-weight: 600; }
+        button { border-radius: 10px; }
+        """
+        provider = Gtk.CssProvider()
+        provider.load_from_data(css)
+        display = Gdk.Display.get_default()
+        if display:
+            Gtk.StyleContext.add_provider_for_display(
+                display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
 
     def clear_content(self):
         child = self.content.get_first_child()

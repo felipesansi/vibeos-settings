@@ -3,7 +3,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, Gdk
 from .system_probe import collect_system_info, get_battery_status, get_tool_status
-from . import controls
+from . import controls, advanced
 
 PAGES = [
     ("overview", "Visão geral", "go-home-symbolic"),
@@ -64,7 +64,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             button.connect("clicked", self.show_page, page_id)
             sidebar.append(button)
         sidebar.append(Gtk.Box(vexpand=True))
-        footer = Gtk.Label(label="VibeOS Settings · 0.2.0")
+        footer = Gtk.Label(label="VibeOS Settings · 0.3.0")
         footer.add_css_class("dim-label")
         footer.set_halign(Gtk.Align.START)
         sidebar.append(footer)
@@ -143,6 +143,17 @@ class SettingsWindow(Gtk.ApplicationWindow):
     def run_action(self, _button, action):
         if action.startswith("profile:"):
             ok, message = controls.set_power_profile(action.split(":", 1)[1])
+        elif action.startswith("lid:"):
+            ok, message = advanced.set_lid_action(action.split(":", 1)[1])
+        elif action.startswith("night:"):
+            ok, message = advanced.set_night_temperature(int(action.split(":", 1)[1]))
+        elif action == "night:reset":
+            ok, message = advanced.reset_night_temperature()
+        elif action.startswith("audio:"):
+            ok, message = advanced.set_audio_default(action.split(":", 1)[1])
+        elif action.startswith("kbd:"):
+            _prefix, device, value = action.split(":", 2)
+            ok, message = advanced.set_keyboard_backlight(device, int(value))
         else:
             ok, message = controls.perform(action)
         dialog = Gtk.MessageDialog(
@@ -175,7 +186,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
                     [("Economia", "profile:power-saver"), ("Equilibrado", "profile:balanced"), ("Desempenho", "profile:performance")])
             else:
                 self.card("Perfis de energia", "power-profiles-daemon não detectado.")
-            self.card("Tampa e suspensão", "A configuração da tampa exige integração logind/Polkit e validação específica; não é alterada nesta versão.")
+            self.action_row("Ação ao fechar a tampa", "A alteração grava uma configuração específica do VibeOS em systemd-logind e solicita autenticação do administrador via Polkit. Em alguns sistemas, é necessário reiniciar para aplicar.",
+                [("Suspender", "lid:suspend"), ("Hibernar", "lid:hibernate"),
+                 ("Não fazer nada", "lid:ignore"), ("Desligar", "lid:poweroff")])
+            self.card("Observação", "A opção Hibernar só funciona se o sistema tiver hibernação configurada. Docking stations e políticas corporativas podem sobrescrever a ação.")
         elif page_id == "display":
             self.heading("Tela", "Ajuste o brilho pelo controlador reconhecido pelo sistema.")
             self.card("Estado atual", controls.brightness_status())
@@ -184,13 +198,28 @@ class SettingsWindow(Gtk.ApplicationWindow):
                     [("Diminuir", "brightness_down"), ("Aumentar", "brightness_up")])
             else:
                 self.card("Brilho", "brightnessctl não detectado. Verifique o suporte do driver.")
-            self.card("Cor e modo noturno", "Perfis ICC, temperatura e gamma dependem do compositor, driver e monitor.")
+            self.card("Perfis ICC", advanced.color_profile_status())
+            if advanced.night_light_supported():
+                self.action_row("Temperatura de cor / modo noturno", "Gammastep aplica uma temperatura temporária. A disponibilidade depende da sessão gráfica e do compositor.",
+                    [("Quente 3500 K", "night:3500"), ("Leitura 4000 K", "night:4000"),
+                     ("Neutro 4500 K", "night:4500"), ("Desativar / padrão", "night:reset")])
+            else:
+                self.card("Modo noturno", "Gammastep não detectado. Instale gammastep; sessões Wayland/X11 podem ter compatibilidades diferentes.")
         elif page_id == "sound":
             self.heading("Som", "Controles do dispositivo de saída padrão via PipeWire.")
             self.card("Volume atual", controls.audio_status())
             if controls.available("wpctl"):
                 self.action_row("Volume", "Ajuste em passos de 5%.",
                     [("Diminuir", "volume_down"), ("Aumentar", "volume_up"), ("Silenciar / ativar", "volume_mute")])
+                devices = advanced.audio_devices()
+                for title, key in [("Saídas de áudio", "sinks"), ("Entradas / microfones", "sources")]:
+                    entries = devices[key]
+                    if entries:
+                        actions = [(("Padrão: " if is_default else "Usar: ") + name[:28], f"audio:{device_id}")
+                                   for device_id, name, is_default in entries[:8]]
+                        self.action_row(title, "Clique para definir o dispositivo padrão do sistema.", actions)
+                    else:
+                        self.card(title, "Nenhum dispositivo listado pelo PipeWire.")
             else:
                 self.card("Áudio", "wpctl não detectado. Instale PipeWire e WirePlumber.")
         elif page_id == "network":
@@ -208,7 +237,16 @@ class SettingsWindow(Gtk.ApplicationWindow):
             if info["bluetooth"]:
                 self.action_row("Rádio Bluetooth", "Controla o adaptador padrão.",
                     [("Ligar", "bluetooth_on"), ("Desligar", "bluetooth_off")])
-            self.card("Teclado iluminado", "O suporte depende do firmware e do driver do equipamento.")
+            backlights = advanced.keyboard_backlights()
+            if backlights:
+                for device, current, maximum in backlights:
+                    mid = max(0, maximum // 2)
+                    self.card("Iluminação do teclado", f"{device}: nível atual {current}/{maximum}")
+                    self.action_row("Nível de iluminação", "A escrita pode ser bloqueada pelas permissões do kernel/udev; o app não eleva privilégios automaticamente.",
+                        [("Desligar", f"kbd:{device}:0"), ("Médio", f"kbd:{device}:{mid}"),
+                         ("Máximo", f"kbd:{device}:{maximum}")])
+            else:
+                self.card("Teclado iluminado", "Nenhum dispositivo *kbd_backlight foi exposto em /sys/class/leds. O notebook pode não oferecer controle por software.")
         else:
             self.heading("Diagnóstico", "Verificações locais de ferramentas e serviços.")
             for label, command, exists in get_tool_status():

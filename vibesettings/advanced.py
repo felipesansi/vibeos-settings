@@ -68,20 +68,28 @@ def reset_night_temperature() -> tuple[bool, str]:
     return run(["gammastep", "-x"])
 
 def color_profile_options() -> list[tuple[str, str, str]]:
+    """Return only ICC profiles already associated with each colord device."""
     if not shutil.which("colormgr"):
         return []
     ok_devices, devices_text = run(["colormgr", "get-devices"])
-    ok_profiles, profiles_text = run(["colormgr", "get-profiles"])
-    if not ok_devices or not ok_profiles:
+    if not ok_devices:
         return []
-    devices = re.findall(r"(?m)^Device ID:\s*(\S+)", devices_text)
-    profiles = re.findall(r"(?m)^Profile ID:\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)", profiles_text)
-    options = []
-    for device in devices[:4]:
+    options: list[tuple[str, str, str]] = []
+    blocks = re.split(r"(?m)(?=^Object Path:)", devices_text)
+    for block in blocks:
+        device_match = re.search(r"(?m)^Device ID:\\s*(\\S+)", block)
+        if not device_match:
+            continue
+        device = device_match.group(1)
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):
             continue
-        for profile in profiles[:8]:
-            options.append((device, profile, profile.rsplit("/", 1)[-1][:36]))
+        profiles = re.findall(
+            r"(?m)^Profile \\d+:\\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)",
+            block,
+        )
+        for profile in profiles:
+            label = profile.rsplit("/", 1)[-1][:36]
+            options.append((device, profile, label))
     return options
 
 def apply_color_profile(device: str, profile: str) -> tuple[bool, str]:

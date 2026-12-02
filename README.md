@@ -1,14 +1,14 @@
 # VibeOS Settings
 
-Central de configurações nativa para Linux, com interface inspirada na organização de painéis de configurações de dispositivos modernos.
+Central de configurações nativa para Linux, com interface GTK 4 e navegação lateral.
 
-## Objetivos
+## Funcionalidades do MVP
 
-- Interface GTK 4 com navegação lateral e páginas de configuração.
-- Diagnóstico real do hardware e dos serviços disponíveis.
-- Integração gradual com NetworkManager, PipeWire, UPower, systemd-logind e ferramentas de brilho.
-- Não exibir controles fictícios: recursos indisponíveis no equipamento serão identificados como não suportados.
-- Operações administrativas somente com autorização explícita do usuário via Polkit.
+- Visão geral do sistema operacional, kernel e arquitetura.
+- Leitura básica do estado da bateria.
+- Diagnóstico das integrações NetworkManager, PipeWire/PulseAudio, Bluetooth, brilho e perfis de energia.
+- Páginas iniciais para energia, tela, som, rede e dispositivos.
+- Verificações somente leitura: esta versão não altera configurações do sistema nem executa comandos privilegiados.
 
 ## Requisitos
 
@@ -16,10 +16,38 @@ Central de configurações nativa para Linux, com interface inspirada na organiz
 - Python 3.10 ou superior.
 - GTK 4 e PyGObject.
 
-## Desenvolvimento
+No Linux Mint/Ubuntu, instale as dependências:
 
-A primeira versão será um MVP de interface e diagnóstico. Recursos que alteram configurações do sistema serão implementados por etapas, com verificações de suporte e permissões.
+```bash
+sudo apt update
+sudo apt install -y python3 python3-gi gir1.2-gtk-4.0
+```
 
-## Estado
+## Executar
 
-Em desenvolvimento inicial.
+Clone o repositório e execute:
+
+```bash
+git clone https://github.com/felipesansi/vibeos-settings.git
+cd vibeos-settings
+python3 -m vibesettings
+```
+
+Ou use o script:
+
+```bash
+bash scripts/run.sh
+```
+
+## Segurança
+
+- Não solicita nem armazena senhas.
+- Não altera configurações do computador nesta versão.
+- Operações administrativas futuras deverão solicitar autorização explícita via Polkit.
+- Recursos não detectados são apresentados como indisponíveis, sem simular suporte.
+
+## Roadmap
+
+Consulte [docs/ROADMAP.md](docs/ROADMAP.md).
+
+**Estado:** MVP inicial publicado; ainda precisa ser executado e validado no Linux Mint.

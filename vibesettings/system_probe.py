@@ -65,6 +65,9 @@ def get_tool_status() -> list[tuple[str, str, bool]]:
         ("Bluetooth (bluetoothctl)", "bluetoothctl"),
         ("Brilho (brightnessctl)", "brightnessctl"),
         ("Perfis de energia", "powerprofilesctl"),
+        ("Modo noturno", "gammastep"),
+        ("Gerenciamento ICC", "colormgr"),
+        ("Polkit", "pkexec"),
         ("systemd", "systemctl"),
     ]
     return [(label, name, command_exists(name)) for label, name in names]

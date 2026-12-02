@@ -60,9 +60,9 @@ A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação
 
 ## Limitações importantes
 
-- A ação ao fechar a tampa grava um override do systemd-logind. Hibernação só funciona se estiver configurada no sistema; políticas do fabricante/dock podem prevalecer.
+- A ação ao fechar a tampa grava um override do systemd-logind com autenticação Polkit e confirmação na interface. É necessário reiniciar o computador para aplicar. Hibernação só funciona se estiver configurada no sistema; políticas do fabricante/dock podem prevalecer.
 - O modo noturno é manual nesta versão; agendamento automático ainda não está implementado. Gammastep depende do compositor e da sessão X11/Wayland.
-- Perfis ICC dependem de colord, monitores reconhecidos e perfis compatíveis já instalados.
+- Perfis ICC dependem de colord, monitores reconhecidos e perfis já associados ao respectivo monitor; o app não importa perfis ICC externos.
 - A iluminação do teclado só aparece se o kernel expuser um LED `*kbd_backlight`; permissões udev podem impedir a alteração sem configuração administrativa.
 - Seleção de dispositivos de áudio depende da saída do `wpctl` e da versão do WirePlumber.
 - O projeto ainda precisa de validação física no Linux Mint e no hardware de destino antes de ser considerado estável.

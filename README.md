@@ -10,7 +10,7 @@ Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 - Wi-Fi via NetworkManager.
 - Bluetooth via BlueZ.
 - Perfis de energia via power-profiles-daemon.
-- Ação ao fechar a tampa via systemd-logind, com autenticação Polkit.
+- Ação ao fechar a tampa e comandos de suspender/hibernar agora via systemd-logind, com autenticação Polkit.
 - Descoberta e aplicação de perfis ICC via colord.
 - Temperatura de cor manual e restauração via gammastep.
 - Detecção e ajuste do teclado iluminado quando o kernel expõe um dispositivo kbd_backlight.

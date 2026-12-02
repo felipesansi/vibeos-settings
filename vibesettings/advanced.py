@@ -47,8 +47,8 @@ def lid_helper_path() -> str | None:
     return str(candidate) if candidate.is_file() else None
 
 def set_lid_action(action: str) -> tuple[bool, str]:
-    if action not in {"suspend", "hibernate", "ignore", "poweroff"}:
-        return False, "Ação de tampa inválida."
+    if action not in {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now"}:
+        return False, "Ação de energia inválida."
     helper = lid_helper_path()
     if not helper:
         return False, "O auxiliar administrativo não está instalado. Instale o pacote DEB."

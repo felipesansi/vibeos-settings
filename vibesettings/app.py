@@ -151,6 +151,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
             ok, message = advanced.set_night_temperature(int(action.split(":", 1)[1]))
         elif action.startswith("audio:"):
             ok, message = advanced.set_audio_default(action.split(":", 1)[1])
+        elif action.startswith("icc:"):
+            device, profile = action.split(":", 1)[1].split("|", 1)
+            ok, message = advanced.apply_color_profile(device, profile)
         elif action.startswith("kbd:"):
             _prefix, device, value = action.split(":", 2)
             ok, message = advanced.set_keyboard_backlight(device, int(value))
@@ -199,6 +202,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
             else:
                 self.card("Brilho", "brightnessctl não detectado. Verifique o suporte do driver.")
             self.card("Perfis ICC", advanced.color_profile_status())
+            icc_options = advanced.color_profile_options()
+            for device, profile, label in icc_options[:8]:
+                self.action_row("Perfil de cor", f"Aplicar {label} ao monitor {device[:32]}",
+                    [("Aplicar perfil", f"icc:{device}|{profile}")])
             if advanced.night_light_supported():
                 self.action_row("Temperatura de cor / modo noturno", "Gammastep aplica uma temperatura temporária. A disponibilidade depende da sessão gráfica e do compositor.",
                     [("Quente 3500 K", "night:3500"), ("Leitura 4000 K", "night:4000"),

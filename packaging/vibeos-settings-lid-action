@@ -34,14 +34,7 @@ def main() -> int:
         except OSError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        result = subprocess.run(
-            ["/usr/bin/systemctl", "kill", "--signal=HUP", "systemd-logind.service"],
-            capture_output=True, text=True, timeout=10, check=False,
-        )
-        if result.returncode:
-            print("Override removido. Reinicie o computador para restaurar o padrão; reload falhou.")
-        else:
-            print("Override do VibeOS removido; logind voltou à configuração padrão.")
+        print("Override removido. Reinicie o computador para restaurar integralmente a configuração padrão.")
         return 0
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     content = (
@@ -62,14 +55,7 @@ def main() -> int:
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
-    result = subprocess.run(
-        ["/usr/bin/systemctl", "kill", "--signal=HUP", "systemd-logind.service"],
-        capture_output=True, text=True, timeout=10, check=False,
-    )
-    if result.returncode:
-        print("Configuração salva. Reinicie o computador para aplicar; o recarregamento automático falhou.")
-    else:
-        print("Ação ao fechar a tampa configurada. A sessão atual não foi encerrada.")
+    print("Configuração salva. Reinicie o computador para que systemd-logind aplique a nova ação.")
     return 0
 
 if __name__ == "__main__":

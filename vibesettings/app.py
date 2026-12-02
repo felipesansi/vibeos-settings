@@ -145,10 +145,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
             ok, message = controls.set_power_profile(action.split(":", 1)[1])
         elif action.startswith("lid:"):
             ok, message = advanced.set_lid_action(action.split(":", 1)[1])
-        elif action.startswith("night:"):
-            ok, message = advanced.set_night_temperature(int(action.split(":", 1)[1]))
         elif action == "night:reset":
             ok, message = advanced.reset_night_temperature()
+        elif action.startswith("night:"):
+            ok, message = advanced.set_night_temperature(int(action.split(":", 1)[1]))
         elif action.startswith("audio:"):
             ok, message = advanced.set_audio_default(action.split(":", 1)[1])
         elif action.startswith("kbd:"):

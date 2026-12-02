@@ -1,11 +1,9 @@
 from __future__ import annotations
-
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, Gio, GLib
-
+from gi.repository import Gtk, Gio
 from .system_probe import collect_system_info, get_battery_status, get_tool_status
-
+from . import controls
 
 PAGES = [
     ("overview", "Visão geral", "go-home-symbolic"),
@@ -17,42 +15,36 @@ PAGES = [
     ("diagnostics", "Diagnóstico", "utilities-system-monitor-symbolic"),
 ]
 
-
 class SettingsWindow(Gtk.ApplicationWindow):
     def __init__(self, app: Gtk.Application):
         super().__init__(application=app, title="VibeOS Settings")
-        self.set_default_size(1080, 720)
+        self.set_default_size(1120, 760)
         self.add_css_class("vibe-window")
-
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         self.set_child(root)
-
         sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        sidebar.set_size_request(250, -1)
+        sidebar.set_size_request(245, -1)
         sidebar.add_css_class("sidebar")
-        sidebar.set_margin_top(22)
+        sidebar.set_margin_top(24)
         sidebar.set_margin_start(14)
         sidebar.set_margin_end(14)
         root.append(sidebar)
-
         brand = Gtk.Label(label="VibeOS")
         brand.add_css_class("brand")
         brand.set_halign(Gtk.Align.START)
         sidebar.append(brand)
-        subtitle = Gtk.Label(label="Configurações do sistema")
+        subtitle = Gtk.Label(label="Central de configurações")
         subtitle.add_css_class("dim-label")
         subtitle.set_halign(Gtk.Align.START)
         sidebar.append(subtitle)
-        sidebar.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-
-        self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        sidebar.append(Gtk.Separator())
+        self.content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         self.content.set_hexpand(True)
-        self.content.set_margin_top(30)
+        self.content.set_margin_top(28)
         self.content.set_margin_bottom(24)
-        self.content.set_margin_start(30)
-        self.content.set_margin_end(30)
+        self.content.set_margin_start(28)
+        self.content.set_margin_end(28)
         root.append(self.content)
-
         for page_id, title, icon in PAGES:
             button = Gtk.Button()
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -65,9 +57,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
             button.set_halign(Gtk.Align.FILL)
             button.connect("clicked", self.show_page, page_id)
             sidebar.append(button)
-
         sidebar.append(Gtk.Box(vexpand=True))
-        footer = Gtk.Label(label="Versão 0.1.0 · Linux")
+        footer = Gtk.Label(label="VibeOS Settings · 0.2.0")
         footer.add_css_class("dim-label")
         footer.set_halign(Gtk.Align.START)
         sidebar.append(footer)
@@ -80,18 +71,18 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.content.remove(child)
             child = nxt
 
-    def heading(self, title: str, description: str):
-        title_label = Gtk.Label(label=title)
-        title_label.add_css_class("page-title")
-        title_label.set_halign(Gtk.Align.START)
-        self.content.append(title_label)
+    def heading(self, title, description):
+        label = Gtk.Label(label=title)
+        label.add_css_class("page-title")
+        label.set_halign(Gtk.Align.START)
+        self.content.append(label)
         desc = Gtk.Label(label=description)
         desc.add_css_class("dim-label")
         desc.set_halign(Gtk.Align.START)
         desc.set_wrap(True)
         self.content.append(desc)
 
-    def card(self, title: str, value: str):
+    def card(self, title, value):
         frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
         frame.add_css_class("info-card")
         label = Gtk.Label(label=title)
@@ -105,58 +96,103 @@ class SettingsWindow(Gtk.ApplicationWindow):
         frame.append(text)
         self.content.append(frame)
 
-    def show_page(self, _button, page_id: str):
+    def action_row(self, title, description, actions):
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        frame.add_css_class("info-card")
+        label = Gtk.Label(label=title)
+        label.add_css_class("card-value")
+        label.set_halign(Gtk.Align.START)
+        frame.append(label)
+        detail = Gtk.Label(label=description)
+        detail.add_css_class("dim-label")
+        detail.set_halign(Gtk.Align.START)
+        detail.set_wrap(True)
+        frame.append(detail)
+        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        for caption, action in actions:
+            button = Gtk.Button(label=caption)
+            button.connect("clicked", self.run_action, action)
+            buttons.append(button)
+        frame.append(buttons)
+        self.content.append(frame)
+
+    def run_action(self, _button, action):
+        if action.startswith("profile:"):
+            ok, message = controls.set_power_profile(action.split(":", 1)[1])
+        else:
+            ok, message = controls.perform(action)
+        dialog = Gtk.AlertDialog()
+        dialog.set_message("Concluído" if ok else "Não foi possível aplicar")
+        dialog.set_detail(message or ("Configuração aplicada." if ok else "Verifique suporte e permissões."))
+        dialog.show(self)
+
+    def show_page(self, _button, page_id):
         self.clear_content()
         info = collect_system_info()
         if page_id == "overview":
-            self.heading("Visão geral", "Estado do computador e atalhos para os recursos do sistema.")
+            self.heading("Visão geral", "Informações detectadas neste computador.")
             self.card("Sistema operacional", str(info["system"]))
-            self.card("Processador / arquitetura", str(info["architecture"]))
+            self.card("Arquitetura", str(info["architecture"]))
             self.card("Kernel Linux", str(info["kernel"]))
             self.card("Bateria", get_battery_status())
-            self.card("Integrações detectadas",
-                      " · ".join(name for name, _, ok in get_tool_status() if ok) or "Nenhuma integração detectada")
+            self.card("Áudio", controls.audio_status())
+            self.card("Wi-Fi", controls.wifi_status())
         elif page_id == "power":
-            self.heading("Energia e bateria", "Informações detectadas. Alterações de energia serão adicionadas com autorização.")
+            self.heading("Energia e bateria", "Consulte a bateria e altere o perfil quando suportado.")
             self.card("Bateria", get_battery_status())
-            self.card("Perfis de energia", "Disponível" if info["power_profiles"] else "power-profiles-daemon não detectado")
-            self.card("Gerenciamento de sessão", "systemd disponível" if info["systemd"] else "systemd não detectado")
-            self.card("Ações", "Suspensão, tampa e hibernação ainda não são alteradas por esta versão.")
+            if info["power_profiles"]:
+                self.action_row("Perfil de energia", "Escolha um perfil disponibilizado pelo sistema.",
+                    [("Economia", "profile:power-saver"), ("Equilibrado", "profile:balanced"), ("Desempenho", "profile:performance")])
+            else:
+                self.card("Perfis de energia", "power-profiles-daemon não detectado.")
+            self.card("Tampa e suspensão", "A configuração da tampa exige integração logind/Polkit e validação específica; não é alterada nesta versão.")
         elif page_id == "display":
-            self.heading("Tela", "Detecção de recursos de brilho e vídeo.")
-            self.card("Controle de brilho", "brightnessctl detectado" if info["brightness"] else "brightnessctl não detectado")
-            self.card("Configuração de cor", "Perfis ICC e temperatura de cor serão integrados em uma próxima etapa.")
-            self.card("Segurança", "Nenhuma configuração de vídeo foi modificada.")
+            self.heading("Tela", "Ajuste o brilho pelo controlador reconhecido pelo sistema.")
+            self.card("Estado atual", controls.brightness_status())
+            if info["brightness"]:
+                self.action_row("Brilho", "Altera em passos de 5%. O driver pode exigir permissões locais.",
+                    [("Diminuir", "brightness_down"), ("Aumentar", "brightness_up")])
+            else:
+                self.card("Brilho", "brightnessctl não detectado. Verifique o suporte do driver.")
+            self.card("Cor e modo noturno", "Perfis ICC, temperatura e gamma dependem do compositor, driver e monitor.")
         elif page_id == "sound":
-            self.heading("Som", "Verificação das ferramentas de áudio instaladas.")
-            self.card("Servidor de áudio", "Ferramenta de áudio detectada" if info["audio"] else "wpctl/pactl não detectados")
-            self.card("Controles", "Volume, saída e microfone serão conectados ao PipeWire na próxima etapa.")
+            self.heading("Som", "Controles do dispositivo de saída padrão via PipeWire.")
+            self.card("Volume atual", controls.audio_status())
+            if controls.available("wpctl"):
+                self.action_row("Volume", "Ajuste em passos de 5%.",
+                    [("Diminuir", "volume_down"), ("Aumentar", "volume_up"), ("Silenciar / ativar", "volume_mute")])
+            else:
+                self.card("Áudio", "wpctl não detectado. Instale PipeWire e WirePlumber.")
         elif page_id == "network":
-            self.heading("Rede e Wi-Fi", "Estado da integração de rede.")
-            self.card("NetworkManager", "nmcli detectado" if info["network_manager"] else "NetworkManager não detectado")
-            self.card("Segurança", "Senhas e redes salvas não são exibidas.")
+            self.heading("Rede e Wi-Fi", "Controle o rádio Wi-Fi via NetworkManager.")
+            self.card("Estado do Wi-Fi", controls.wifi_status())
+            if info["network_manager"]:
+                self.action_row("Rádio Wi-Fi", "Ativar/desativar o rádio Wi-Fi; não altera conexões cabeadas.",
+                    [("Ativar Wi-Fi", "wifi_on"), ("Desativar Wi-Fi", "wifi_off")])
+            else:
+                self.card("NetworkManager", "nmcli não encontrado.")
+            self.card("Privacidade", "Senhas e redes salvas não são exibidas.")
         elif page_id == "devices":
-            self.heading("Dispositivos", "Detecção de serviços e ferramentas de periféricos.")
-            self.card("Bluetooth", "bluetoothctl detectado" if info["bluetooth"] else "Bluetooth não detectado")
-            self.card("Teclado iluminado", "Suporte depende do firmware e do driver do equipamento.")
+            self.heading("Dispositivos", "Estado do Bluetooth e periféricos.")
+            self.card("Bluetooth", controls.bluetooth_status())
+            if info["bluetooth"]:
+                self.action_row("Rádio Bluetooth", "Controla o adaptador padrão.",
+                    [("Ligar", "bluetooth_on"), ("Desligar", "bluetooth_off")])
+            self.card("Teclado iluminado", "O suporte depende do firmware e do driver do equipamento.")
         else:
-            self.heading("Diagnóstico", "Verificação somente leitura das integrações disponíveis.")
-            for label, command, available in get_tool_status():
-                self.card(label, f"Disponível ({command})" if available else f"Não encontrado ({command})")
-            self.card("Princípio de segurança", "O MVP não executa comandos privilegiados nem altera configurações do sistema.")
-
+            self.heading("Diagnóstico", "Verificações locais de ferramentas e serviços.")
+            for label, command, exists in get_tool_status():
+                self.card(label, f"Disponível ({command})" if exists else f"Não encontrado ({command})")
+            self.card("Segurança", "Ações somente após clique explícito, com argumentos permitidos e sem elevação automática.")
 
 class VibeSettings(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="br.vibeos.Settings",
-                         flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-
+        super().__init__(application_id="br.vibeos.Settings", flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
     def do_activate(self):
         window = self.props.active_window
         if not window:
             window = SettingsWindow(self)
         window.present()
-
 
 def main():
     app = VibeSettings()

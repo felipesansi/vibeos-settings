@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now"}
+ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default"}
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
 def main() -> int:
@@ -27,6 +27,21 @@ def main() -> int:
             print((result.stderr or result.stdout).strip() or "A ação de energia falhou.", file=sys.stderr)
             return result.returncode
         print("Comando de energia enviado ao systemd.")
+        return 0
+    if action == "default":
+        try:
+            CONFIG.unlink(missing_ok=True)
+        except OSError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        result = subprocess.run(
+            ["/usr/bin/systemctl", "kill", "--signal=HUP", "systemd-logind.service"],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+        if result.returncode:
+            print("Override removido. Reinicie o computador para restaurar o padrão; reload falhou.")
+        else:
+            print("Override do VibeOS removido; logind voltou à configuração padrão.")
         return 0
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     content = (

@@ -50,6 +50,22 @@ Profile 1: /org/freedesktop/ColorManager/profiles/profile_p3
             ],
         )
 
+    def test_audio_parser_does_not_include_endpoint_sections(self):
+        sample = """Audio
+ ├─ Sinks:
+ │  * 52. Speakers
+ ├─ Sink endpoints:
+ │    70. Endpoint
+ ├─ Sources:
+ │    53. Microphone
+ ├─ Source endpoints:
+ │    71. Source endpoint
+"""
+        with patch("vibesettings.advanced.run", return_value=(True, sample)):
+            devices = advanced.audio_devices()
+        self.assertEqual(devices["sinks"], [("52", "Speakers", True)])
+        self.assertEqual(devices["sources"], [("53", "Microphone", False)])
+
 
 if __name__ == "__main__":
     unittest.main()

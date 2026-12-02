@@ -1,8 +1,9 @@
 # Segurança
 
-- O MVP executa apenas consultas locais de leitura.
-- Não usa shell para concatenar comandos fornecidos pelo usuário.
-- Não solicita nem armazena senhas.
-- Nenhuma configuração privilegiada é alterada nesta versão.
-- Recursos administrativos futuros devem usar Polkit e solicitar autorização no momento da ação.
-- Um recurso só deve aparecer como disponível quando houver evidência de suporte no sistema.
+- Alterações somente após clique explícito.
+- Comandos fixos em allowlist; não usa shell nem concatena comandos.
+- Não executa como root, sudo ou pkexec automaticamente.
+- Não solicita, exibe ou armazena senhas.
+- Erros de permissão são apresentados ao usuário.
+- Integrações privilegiadas com logind/Polkit ficam desativadas até serem implementadas e testadas.
+- Os controles disponíveis dependem das ferramentas, serviços, permissões e drivers instalados no computador.

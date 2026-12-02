@@ -1,0 +1,50 @@
+#!/usr/bin/python3
+from __future__ import annotations
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ALLOWED = {"suspend", "hibernate", "ignore", "poweroff"}
+CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
+
+def main() -> int:
+    if os.geteuid() != 0:
+        print("Este auxiliar precisa ser iniciado pelo Polkit.", file=sys.stderr)
+        return 1
+    if len(sys.argv) != 2 or sys.argv[1] not in ALLOWED:
+        print("Ação inválida.", file=sys.stderr)
+        return 2
+    action = sys.argv[1]
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    content = (
+        "# Gerenciado pelo VibeOS Settings.\n"
+        "[Login]\n"
+        f"HandleLidSwitch={action}\n"
+        f"HandleLidSwitchExternalPower={action}\n"
+        f"HandleLidSwitchDocked={action}\n"
+    )
+    fd, temporary = tempfile.mkstemp(prefix="vibeos-logind-", dir=str(CONFIG.parent), text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o644)
+        os.replace(temporary, CONFIG)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    result = subprocess.run(
+        ["/usr/bin/systemctl", "kill", "--signal=HUP", "systemd-logind.service"],
+        capture_output=True, text=True, timeout=10, check=False,
+    )
+    if result.returncode:
+        print("Configuração salva. Reinicie o computador para aplicar; o recarregamento automático falhou.")
+    else:
+        print("Ação ao fechar a tampa configurada. A sessão atual não foi encerrada.")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())

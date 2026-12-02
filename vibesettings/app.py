@@ -192,7 +192,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.action_row("Ação ao fechar a tampa", "A alteração grava uma configuração específica do VibeOS em systemd-logind e solicita autenticação do administrador via Polkit. Em alguns sistemas, é necessário reiniciar para aplicar.",
                 [("Suspender", "lid:suspend"), ("Hibernar", "lid:hibernate"),
                  ("Não fazer nada", "lid:ignore"), ("Desligar", "lid:poweroff")])
-            self.card("Observação", "A opção Hibernar só funciona se o sistema tiver hibernação configurada. Docking stations e políticas corporativas podem sobrescrever a ação.")
+            self.action_row("Ações imediatas", "Solicita autenticação via Polkit antes de enviar a ação ao systemd.",
+                [("Suspender agora", "lid:suspend-now"), ("Hibernar agora", "lid:hibernate-now")])
+            self.card("Observação", "A hibernação só funciona se estiver configurada no sistema. Docking stations e políticas corporativas podem sobrescrever a ação.")
         elif page_id == "display":
             self.heading("Tela", "Ajuste o brilho pelo controlador reconhecido pelo sistema.")
             self.card("Estado atual", controls.brightness_status())

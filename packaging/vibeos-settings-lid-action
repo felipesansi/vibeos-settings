@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ALLOWED = {"suspend", "hibernate", "ignore", "poweroff"}
+ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now"}
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
 def main() -> int:
@@ -17,6 +17,17 @@ def main() -> int:
         print("Ação inválida.", file=sys.stderr)
         return 2
     action = sys.argv[1]
+    if action in {"suspend-now", "hibernate-now"}:
+        system_action = "suspend" if action == "suspend-now" else "hibernate"
+        result = subprocess.run(
+            ["/usr/bin/systemctl", system_action],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+        if result.returncode:
+            print((result.stderr or result.stdout).strip() or "A ação de energia falhou.", file=sys.stderr)
+            return result.returncode
+        print("Comando de energia enviado ao systemd.")
+        return 0
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     content = (
         "# Gerenciado pelo VibeOS Settings.\n"

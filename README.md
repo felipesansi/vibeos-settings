@@ -1,30 +1,40 @@
 # VibeOS Settings
 
-Central de configurações GTK 4 para Linux Mint e distribuições Linux compatíveis.
+Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 
-## Recursos da versão 0.2
+## Recursos da versão 0.3.0
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
-- Diagnóstico das ferramentas e serviços locais.
-- Brilho em passos de 5% via brightnessctl.
-- Volume e mute em passos de 5% via PipeWire/wireplumber (wpctl).
-- Rádio Wi-Fi via NetworkManager (nmcli).
-- Bluetooth via BlueZ (bluetoothctl).
-- Perfis de energia via power-profiles-daemon (powerprofilesctl).
-- Comandos fixos, sem shell, disparados somente por clique explícito.
+- Brilho de tela via brightnessctl.
+- Volume, mute e seleção de saída/entrada padrão via PipeWire/WirePlumber.
+- Wi-Fi via NetworkManager.
+- Bluetooth via BlueZ.
+- Perfis de energia via power-profiles-daemon.
+- Ação ao fechar a tampa via systemd-logind, com autenticação Polkit.
+- Descoberta e aplicação de perfis ICC via colord.
+- Temperatura de cor manual e restauração via gammastep.
+- Detecção e ajuste do teclado iluminado quando o kernel expõe um dispositivo kbd_backlight.
 
-Os controles aparecem apenas quando a ferramenta correspondente é detectada. O resultado depende também de permissões, serviço ativo, driver e hardware. O app não usa sudo nem altera arquivos privilegiados.
+Os controles são apresentados conforme as ferramentas e dispositivos detectados. O resultado também depende do serviço ativo, da sessão gráfica, dos drivers e das permissões locais.
 
-## Instalar dependências no Linux Mint
+## Dependências
+
+No Linux Mint/Ubuntu, instale o conjunto básico:
 
 ```bash
 sudo apt update
-sudo apt install -y python3 python3-gi gir1.2-gtk-4.0 network-manager bluez brightnessctl pipewire-bin wireplumber power-profiles-daemon
+sudo apt install -y python3 python3-gi gir1.2-gtk-4.0 policykit-1
 ```
 
-Alguns pacotes podem não estar disponíveis ou não ser necessários em todas as versões do Mint. Instale apenas os que correspondem aos recursos desejados.
+Para habilitar os recursos opcionais:
 
-## Executar a partir do código
+```bash
+sudo apt install -y network-manager bluez brightnessctl pipewire-bin wireplumber power-profiles-daemon gammastep colord
+```
+
+Alguns nomes de pacotes podem variar conforme a versão da distribuição. Não é obrigatório instalar tudo.
+
+## Executar em desenvolvimento
 
 ```bash
 git clone https://github.com/felipesansi/vibeos-settings.git
@@ -32,7 +42,7 @@ cd vibeos-settings
 python3 -m vibesettings
 ```
 
-Se o Python padrão não encontrar PyGObject, execute com o Python do sistema (normalmente /usr/bin/python3), pois o pacote GTK é fornecido pela distribuição.
+Use o Python do sistema quando o PyGObject tiver sido instalado pelos pacotes da distribuição.
 
 ## Gerar pacote DEB
 
@@ -40,14 +50,21 @@ Se o Python padrão não encontrar PyGObject, execute com o Python do sistema (n
 bash packaging/build-deb.sh
 ```
 
-O script cria um pacote local em dist/. Ele não instala o pacote automaticamente.
+O pacote será criado em `dist/vibeos-settings_0.3.0_all.deb`. Para instalar:
 
-## Limitações conhecidas
+```bash
+sudo apt install ./dist/vibeos-settings_0.3.0_all.deb
+```
 
-- Tampa do notebook, suspensão e hibernação ainda não são configuráveis.
-- Seleção avançada de dispositivos de áudio e microfone ainda não está implementada.
-- Perfis ICC, gamma e modo noturno dependem do compositor e do driver e ainda não são alterados.
-- Teclado iluminado e sensores dependem do hardware e ainda não têm controles.
-- O pacote DEB e a interface precisam ser validados no equipamento-alvo antes de uso diário.
+A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação do administrador via Polkit. Não execute o aplicativo inteiro como root.
+
+## Limitações importantes
+
+- A ação ao fechar a tampa grava um override do systemd-logind. Hibernação só funciona se estiver configurada no sistema; políticas do fabricante/dock podem prevalecer.
+- O modo noturno é manual nesta versão; agendamento automático ainda não está implementado. Gammastep depende do compositor e da sessão X11/Wayland.
+- Perfis ICC dependem de colord, monitores reconhecidos e perfis compatíveis já instalados.
+- A iluminação do teclado só aparece se o kernel expuser um LED `*kbd_backlight`; permissões udev podem impedir a alteração sem configuração administrativa.
+- Seleção de dispositivos de áudio depende da saída do `wpctl` e da versão do WirePlumber.
+- O projeto ainda precisa de validação física no Linux Mint e no hardware de destino antes de ser considerado estável.
 
 Consulte [ROADMAP](docs/ROADMAP.md) e [SECURITY](docs/SECURITY.md).

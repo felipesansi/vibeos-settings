@@ -1,4 +1,4 @@
-name: Linux checks
+name: Linux checks and package
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  python:
+  checks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -18,3 +18,16 @@ jobs:
         run: python -m compileall -q vibesettings tests
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+
+  deb-package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Debian package
+        run: bash packaging/build-deb.sh
+      - name: Upload DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibeos-settings-deb
+          path: dist/*.deb
+          if-no-files-found: error

@@ -74,8 +74,8 @@ def color_profile_options() -> list[tuple[str, str, str]]:
     ok_profiles, profiles_text = run(["colormgr", "get-profiles"])
     if not ok_devices or not ok_profiles:
         return []
-    devices = re.findall(r"(?m)^Device ID:\\s*(\\S+)", devices_text)
-    profiles = re.findall(r"(?m)^Profile ID:\\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)", profiles_text)
+    devices = re.findall(r"(?m)^Device ID:\s*(\S+)", devices_text)
+    profiles = re.findall(r"(?m)^Profile ID:\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)", profiles_text)
     options = []
     for device in devices[:4]:
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):

@@ -39,7 +39,7 @@ Object Path: /org/freedesktop/ColorManager/devices/display_two
 Device ID: display_two
 Profile 1: /org/freedesktop/ColorManager/profiles/profile_p3
 """
-        with patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/colormgr"), \\
+        with patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/colormgr"), \
              patch("vibesettings.advanced.run", return_value=(True, device_output)):
             options = advanced.color_profile_options()
         self.assertEqual(

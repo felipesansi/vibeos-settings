@@ -5,6 +5,8 @@ import subprocess
 import platform
 from pathlib import Path
 
+from .distro import detect_distribution
+
 
 def command_exists(name: str) -> bool:
     return shutil.which(name) is not None
@@ -23,6 +25,10 @@ def run_readonly(args: list[str]) -> str:
         return (result.stdout or result.stderr).strip()
     except (OSError, subprocess.TimeoutExpired):
         return ""
+
+
+def get_distribution_info() -> dict[str, str]:
+    return detect_distribution()
 
 
 def collect_system_info() -> dict[str, str | bool]:

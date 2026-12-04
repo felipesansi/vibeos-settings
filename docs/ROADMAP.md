@@ -25,6 +25,9 @@
 ## 1.0 — Distribuição e validação
 - [x] Script de geração do pacote DEB.
 - [x] CI para sintaxe, testes e geração de artefato DEB.
+- [x] Identificação de Linux Mint e Zorin OS via `/etc/os-release`.
+- [x] Testes unitários para Mint, Zorin e distribuições desconhecidas.
 - [ ] Testes em Linux Mint Cinnamon no equipamento-alvo.
+- [ ] Testes em Zorin OS no equipamento-alvo.
 - [ ] Testes em Wayland e X11.
 - [ ] Validação de permissões udev/Polkit para cada hardware.

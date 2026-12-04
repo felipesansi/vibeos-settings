@@ -2,7 +2,7 @@ from __future__ import annotations
 import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, Gdk
-from .system_probe import collect_system_info, get_battery_status, get_tool_status
+from .system_probe import collect_system_info, get_battery_status, get_tool_status, get_distribution_info
 from . import controls, advanced
 
 PAGES = [
@@ -204,6 +204,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
         if page_id == "overview":
             self.heading("Visão geral", "Informações detectadas neste computador.")
             self.card("Sistema operacional", str(info["system"]))
+            distro = get_distribution_info()
+            self.card("Distribuição", f"{distro['family']} · {distro['support']}")
             self.card("Arquitetura", str(info["architecture"]))
             self.card("Kernel Linux", str(info["kernel"]))
             self.card("Bateria", get_battery_status())

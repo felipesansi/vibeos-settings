@@ -70,3 +70,12 @@ A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação
 - O projeto ainda precisa de validação física no Linux Mint e no hardware de destino antes de ser considerado estável.
 
 Consulte [ROADMAP](docs/ROADMAP.md) e [SECURITY](docs/SECURITY.md).
+
+
+## Compatibilidade de distribuições
+
+- Linux Mint (incluindo Cinnamon): alvo principal de validação.
+- Zorin OS: mesma aplicação e pacote, com identificação própria.
+- Ubuntu e derivados: podem funcionar quando dependências, serviços e hardware forem compatíveis.
+
+O aplicativo identifica a distribuição por `/etc/os-release` e exibe o resultado no painel. Os controles são detectados pela disponibilidade real de ferramentas, serviços e dispositivos, não apenas pelo nome da distribuição. Áudio, brilho, suspensão, perfis ICC, modo noturno e iluminação do teclado dependem da sessão gráfica, do kernel, dos serviços e do hardware. A identificação não substitui testes em máquina real.

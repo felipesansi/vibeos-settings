@@ -34,6 +34,7 @@ def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:
             match = re.match(r"^[│├└─\s]*([*]?)\s*(\d+)\.\s+(.+)$", stripped)
             if match:
                 result[section].append((match.group(2), match.group(3), match.group(1) == "*"))
+    return result
 
 def set_audio_default(device_id: str) -> tuple[bool, str]:
     if not device_id.isdigit():

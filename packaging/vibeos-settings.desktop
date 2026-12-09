@@ -2,7 +2,7 @@
 Name=VibeOS Settings
 Comment=Configurações do sistema Linux
 Exec=vibeos-settings
-Icon=preferences-system
+Icon=vibeos-settings
 Terminal=false
 Type=Application
 Categories=Settings;System;

@@ -12,7 +12,7 @@ def run(args: list[str], timeout: int = 8) -> tuple[bool, str]:
         result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
-    output = (result.stdout or result.stderr).strip()
+    output = (result.stderr or result.stdout).strip()
     return result.returncode == 0, output or ("Concluído." if result.returncode == 0 else "Falha ao executar a operação.")
 
 def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:
@@ -23,16 +23,15 @@ def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:
     section = None
     for line in output.splitlines():
         stripped = line.strip()
-        if stripped.startswith("Sinks:"):
-            section = "sinks"
+        header = re.match(r"^[│├└─\s]*(Sinks|Sources):\s*$", stripped)
+        if header:
+            section = "sinks" if header.group(1) == "Sinks" else "sources"
             continue
-        if stripped.startswith("Sources:"):
-            section = "sources"
-            continue
-        if stripped.endswith(":") and stripped not in {"Sinks:", "Sources:"}:
+        if stripped.endswith(":"):
             section = None
+            continue
         if section:
-            match = re.match(r"([* ]?)\s*(\d+)\.\s+(.+)", stripped)
+            match = re.match(r"^[│├└─\s]*([*]?)\s*(\d+)\.\s+(.+)$", stripped)
             if match:
                 result[section].append((match.group(2), match.group(3), match.group(1) == "*"))
     return result
@@ -77,14 +76,14 @@ def color_profile_options() -> list[tuple[str, str, str]]:
     options: list[tuple[str, str, str]] = []
     blocks = re.split(r"(?m)(?=^Object Path:)", devices_text)
     for block in blocks:
-        device_match = re.search(r"(?m)^Device ID:\\s*(\\S+)", block)
+        device_match = re.search(r"(?m)^Device ID:\s*(\S+)", block)
         if not device_match:
             continue
         device = device_match.group(1)
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):
             continue
         profiles = re.findall(
-            r"(?m)^Profile \\d+:\\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)",
+            r"(?m)^Profile \d+:\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)",
             block,
         )
         for profile in profiles:

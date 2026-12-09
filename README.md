@@ -46,16 +46,26 @@ python3 -m vibesettings
 
 Use o Python do sistema quando o PyGObject tiver sido instalado pelos pacotes da distribuição.
 
-## Gerar pacote DEB
+## Instalar no Linux Mint
+
+Na pasta do repositório, execute:
+
+```bash
+bash packaging/install.sh
+```
+
+O script gera o pacote DEB e instala o VibeOS Settings no sistema. Depois, abra o menu do Linux Mint e pesquise por **VibeOS Settings**. O aplicativo terá um atalho próprio e abrirá sem terminal.
+
+## Gerar somente o pacote DEB
 
 ```bash
 bash packaging/build-deb.sh
 ```
 
-O pacote será criado em `dist/vibeos-settings_0.4.0_all.deb`. Para instalar:
+O pacote será criado em `dist/vibeos-settings_0.4.0_all.deb`. Para instalar manualmente:
 
 ```bash
-sudo apt install ./dist/vibeos-settings_0.3.0_all.deb
+sudo apt install ./dist/vibeos-settings_0.4.0_all.deb
 ```
 
 A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação do administrador via Polkit. Não execute o aplicativo inteiro como root.

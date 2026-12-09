@@ -20,6 +20,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
         super().__init__(application=app, title="VibeOS Settings")
         self.set_default_size(1120, 760)
         self.add_css_class("vibe-window")
+        settings = Gtk.Settings.get_default()
+        if settings:
+            settings.set_property("gtk-application-prefer-dark-theme", True)
         self.install_styles()
         root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
         self.set_child(root)
@@ -51,6 +54,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.content.set_margin_end(28)
         scroller.set_child(self.content)
         root.append(scroller)
+        self.nav_buttons = {}
         for page_id, title, icon in PAGES:
             button = Gtk.Button()
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -60,8 +64,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
             row.append(label)
             button.set_child(row)
             button.add_css_class("flat")
+            button.add_css_class("nav-button")
             button.set_halign(Gtk.Align.FILL)
             button.connect("clicked", self.show_page, page_id)
+            self.nav_buttons[page_id] = button
             sidebar.append(button)
         sidebar.append(Gtk.Box(vexpand=True))
         footer = Gtk.Label(label="VibeOS Settings · 0.4.0")
@@ -72,13 +78,24 @@ class SettingsWindow(Gtk.ApplicationWindow):
 
     def install_styles(self):
         css = b"""
-        .vibe-window { background: #f4f6fa; color: #172033; }
-        .sidebar { background: #e9edf5; padding: 14px; border-radius: 18px; }
-        .brand { font-size: 28px; font-weight: 800; color: #3157a4; }
-        .page-title { font-size: 30px; font-weight: 750; }
-        .info-card { background: #ffffff; border: 1px solid #dce2ed; border-radius: 16px; padding: 16px; }
-        .card-value { font-size: 15px; font-weight: 600; }
-        button { border-radius: 10px; }
+        * { outline-color: #8b7cff; }
+        .vibe-window { background: #101116; color: #f1f0f7; }
+        .sidebar { background: #171922; padding: 18px; border: 1px solid #292c38; border-radius: 20px; }
+        .brand { font-size: 29px; font-weight: 800; color: #a99cff; letter-spacing: -0.6px; }
+        .page-title { font-size: 30px; font-weight: 800; color: #f5f3ff; letter-spacing: -0.5px; }
+        .dim-label { color: #a1a3b3; }
+        .info-card { background: #191c26; color: #f1f0f7; border: 1px solid #2b2f3d; border-radius: 16px; padding: 18px; }
+        .card-value { color: #f1f0f7; font-size: 15px; font-weight: 650; }
+        .nav-button { color: #c6c6d2; background: transparent; border: 1px solid transparent; padding: 10px 12px; }
+        .nav-button:hover { background: #242735; color: #ffffff; }
+        .nav-button:checked, .nav-button.active { background: #302b4c; color: #c4baff; border: 1px solid #49416d; }
+        button { border-radius: 10px; padding: 8px 12px; }
+        button:not(.flat) { background: #7867d8; color: #ffffff; border: 1px solid #8b7cff; }
+        button:not(.flat):hover { background: #8979e8; }
+        entry, spinbutton, dropdown, combobox { background: #20232e; color: #f1f0f7; border: 1px solid #383c4b; border-radius: 9px; }
+        separator { background: #303341; }
+        scrolledwindow, viewport { background: transparent; }
+        tooltip { background: #292c39; color: #ffffff; }
         """
         provider = Gtk.CssProvider()
         provider.load_from_data(css)
@@ -200,6 +217,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
 
     def show_page(self, _button, page_id):
         self.clear_content()
+        for key, nav_button in self.nav_buttons.items():
+            if key == page_id:
+                nav_button.add_css_class("active")
+            else:
+                nav_button.remove_css_class("active")
         info = collect_system_info()
         if page_id == "overview":
             self.heading("Visão geral", "Informações detectadas neste computador.")

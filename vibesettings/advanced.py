@@ -23,19 +23,17 @@ def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:
     section = None
     for line in output.splitlines():
         stripped = line.strip()
-        if stripped.startswith("Sinks:"):
-            section = "sinks"
+        header = re.match(r"^[│├└─\s]*(Sinks|Sources):\s*$", stripped)
+        if header:
+            section = "sinks" if header.group(1) == "Sinks" else "sources"
             continue
-        if stripped.startswith("Sources:"):
-            section = "sources"
-            continue
-        if stripped.endswith(":") and stripped not in {"Sinks:", "Sources:"}:
+        if stripped.endswith(":"):
             section = None
+            continue
         if section:
-            match = re.match(r"([* ]?)\s*(\d+)\.\s+(.+)", stripped)
+            match = re.match(r"^[│├└─\s]*([*]?)\s*(\d+)\.\s+(.+)$", stripped)
             if match:
                 result[section].append((match.group(2), match.group(3), match.group(1) == "*"))
-    return result
 
 def set_audio_default(device_id: str) -> tuple[bool, str]:
     if not device_id.isdigit():

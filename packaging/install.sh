@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PKG="$ROOT/dist/vibeos-settings_0.4.0_all.deb"
+PKG="$ROOT/dist/vibeos-settings_0.5.0_all.deb"
 
 for command in dpkg-deb apt-get; do
     if ! command -v "$command" >/dev/null 2>&1; then

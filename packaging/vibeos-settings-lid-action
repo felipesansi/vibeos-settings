@@ -9,6 +9,15 @@ from pathlib import Path
 ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default"}
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
+def reload_logind() -> str:
+    result = subprocess.run(
+        ["/usr/bin/systemctl", "kill", "--signal=HUP", "systemd-logind"],
+        capture_output=True, text=True, timeout=10, check=False,
+    )
+    if result.returncode:
+        return " Não foi possível recarregar systemd-logind automaticamente; reinicie o computador para aplicar."
+    return " systemd-logind recebeu o sinal para recarregar a configuração."
+
 def main() -> int:
     if os.geteuid() != 0:
         print("Este auxiliar precisa ser iniciado pelo Polkit.", file=sys.stderr)
@@ -34,7 +43,7 @@ def main() -> int:
         except OSError as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        print("Override removido. Reinicie o computador para restaurar integralmente a configuração padrão.")
+        print("Override removido." + reload_logind())
         return 0
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     content = (
@@ -55,7 +64,7 @@ def main() -> int:
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
-    print("Configuração salva. Reinicie o computador para que systemd-logind aplique a nova ação.")
+    print("Configuração salva." + reload_logind())
     return 0
 
 if __name__ == "__main__":

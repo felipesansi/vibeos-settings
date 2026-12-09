@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="0.5.0"
+VERSION="0.6.0"
 ARCH="all"
 PKG="vibeos-settings"
 WORK="$(mktemp -d)"

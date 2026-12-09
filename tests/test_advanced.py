@@ -14,6 +14,20 @@ class AdvancedTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("inválida", message)
 
+    def test_power_on_lid_open_is_reported_unsupported_without_kernel_attribute(self):
+        with patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.is_file", return_value=False):
+            supported, value, message = advanced.power_on_lid_open_state()
+        self.assertFalse(supported)
+        self.assertIsNone(value)
+        self.assertIn("não disponibilizou", message)
+
+    def test_power_on_lid_open_reads_firmware_boolean(self):
+        with patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.is_file", return_value=True), \\
+             patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.read_text", return_value="1\\n"):
+            supported, value, _message = advanced.power_on_lid_open_state()
+        self.assertTrue(supported)
+        self.assertTrue(value)
+
     def test_night_temperature_allowlist(self):
         ok, message = advanced.set_night_temperature(2700)
         self.assertFalse(ok)

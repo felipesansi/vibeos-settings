@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="0.4.0"
+VERSION="0.5.0"
 ARCH="all"
 PKG="vibeos-settings"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 DEST="$WORK/${PKG}_${VERSION}_${ARCH}"
-install -d "$DEST/DEBIAN" "$DEST/usr/lib/vibeos-settings" "$DEST/usr/bin" "$DEST/usr/libexec" "$DEST/usr/share/applications"
+install -d "$DEST/DEBIAN" "$DEST/usr/lib/vibeos-settings" "$DEST/usr/bin" "$DEST/usr/libexec" "$DEST/usr/share/applications" "$DEST/usr/share/icons/hicolor/scalable/apps"
 cp -r "$ROOT/vibesettings" "$DEST/usr/lib/vibeos-settings/"
 cat > "$DEST/usr/bin/vibeos-settings" <<'LAUNCHER'
 #!/usr/bin/env sh
@@ -17,6 +17,7 @@ LAUNCHER
 chmod 0755 "$DEST/usr/bin/vibeos-settings"
 install -m 0755 "$ROOT/packaging/vibeos-settings-lid-action" "$DEST/usr/libexec/vibeos-settings-lid-action"
 install -m 0644 "$ROOT/packaging/vibeos-settings.desktop" "$DEST/usr/share/applications/vibeos-settings.desktop"
+install -m 0644 "$ROOT/packaging/vibeos-settings.svg" "$DEST/usr/share/icons/hicolor/scalable/apps/vibeos-settings.svg"
 cat > "$DEST/DEBIAN/control" <<CONTROL
 Package: vibeos-settings
 Version: $VERSION

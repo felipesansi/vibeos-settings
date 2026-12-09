@@ -12,7 +12,7 @@ def run(args: list[str], timeout: int = 8) -> tuple[bool, str]:
         result = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
-    output = (result.stdout or result.stderr).strip()
+    output = (result.stderr or result.stdout).strip()
     return result.returncode == 0, output or ("Concluído." if result.returncode == 0 else "Falha ao executar a operação.")
 
 def audio_devices() -> dict[str, list[tuple[str, str, bool]]]:

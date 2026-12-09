@@ -7,7 +7,7 @@ Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 - Interface GTK 4 com tema escuro, contraste aprimorado, cartões e navegação com seção ativa.
 - Ícone próprio no menu de aplicativos do Linux Mint.
 
-A versão 0.4 aprimora a segurança das ações de energia, a identificação de perfis ICC por monitor e a separação entre dispositivos de áudio e endpoints.
+A versão 0.5 reúne o tema escuro, ícone próprio, melhorias de navegação e correções de detecção de perfis ICC, mantendo os controles de hardware já existentes.
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
 - Brilho de tela via brightnessctl.

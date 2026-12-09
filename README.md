@@ -2,7 +2,10 @@
 
 Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 
-## Recursos da versão 0.4.0
+## Recursos da versão 0.5.0
+
+- Interface GTK 4 com tema escuro, contraste aprimorado, cartões e navegação com seção ativa.
+- Ícone próprio no menu de aplicativos do Linux Mint.
 
 A versão 0.4 aprimora a segurança das ações de energia, a identificação de perfis ICC por monitor e a separação entre dispositivos de áudio e endpoints.
 
@@ -62,10 +65,10 @@ O script gera o pacote DEB e instala o VibeOS Settings no sistema. Depois, abra 
 bash packaging/build-deb.sh
 ```
 
-O pacote será criado em `dist/vibeos-settings_0.4.0_all.deb`. Para instalar manualmente:
+O pacote será criado em `dist/vibeos-settings_0.5.0_all.deb`. Para instalar manualmente:
 
 ```bash
-sudo apt install ./dist/vibeos-settings_0.4.0_all.deb
+sudo apt install ./dist/vibeos-settings_0.5.0_all.deb
 ```
 
 A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação do administrador via Polkit. Não execute o aplicativo inteiro como root.

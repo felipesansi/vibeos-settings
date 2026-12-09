@@ -70,7 +70,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.nav_buttons[page_id] = button
             sidebar.append(button)
         sidebar.append(Gtk.Box(vexpand=True))
-        footer = Gtk.Label(label="VibeOS Settings · 0.4.0")
+        footer = Gtk.Label(label="VibeOS Settings · 0.5.0")
         footer.add_css_class("dim-label")
         footer.set_halign(Gtk.Align.START)
         sidebar.append(footer)

@@ -33,7 +33,7 @@ def main() -> int:
             return 3
         expected = "1" if action.endswith(":on") else "0"
         try:
-            POWER_ON_LID_OPEN.write_text(expected + "\\n", encoding="ascii")
+            POWER_ON_LID_OPEN.write_text(expected + "\n", encoding="ascii")
             actual = POWER_ON_LID_OPEN.read_text(encoding="ascii").strip()
         except OSError as exc:
             print("Falha ao gravar configuração no firmware: " + str(exc), file=sys.stderr)

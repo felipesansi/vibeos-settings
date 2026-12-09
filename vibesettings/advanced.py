@@ -77,14 +77,14 @@ def color_profile_options() -> list[tuple[str, str, str]]:
     options: list[tuple[str, str, str]] = []
     blocks = re.split(r"(?m)(?=^Object Path:)", devices_text)
     for block in blocks:
-        device_match = re.search(r"(?m)^Device ID:\\s*(\\S+)", block)
+        device_match = re.search(r"(?m)^Device ID:\s*(\S+)", block)
         if not device_match:
             continue
         device = device_match.group(1)
         if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,180}", device):
             continue
         profiles = re.findall(
-            r"(?m)^Profile \\d+:\\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)",
+            r"(?m)^Profile \d+:\s*(/org/freedesktop/ColorManager/profiles/[A-Za-z0-9_.:/-]+)",
             block,
         )
         for profile in profiles:

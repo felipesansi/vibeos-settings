@@ -55,6 +55,33 @@ def set_lid_action(action: str) -> tuple[bool, str]:
         return False, "pkexec/Polkit não está disponível nesta sessão."
     return run(["pkexec", helper, action], timeout=30)
 
+POWER_ON_LID_OPEN_PATH = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/power_on_lid_open/current_value")
+
+def power_on_lid_open_state() -> tuple[bool, bool | None, str]:
+    if not POWER_ON_LID_OPEN_PATH.is_file():
+        return False, None, "O driver/firmware não disponibilizou o atributo power_on_lid_open."
+    try:
+        value = POWER_ON_LID_OPEN_PATH.read_text(encoding="ascii").strip()
+    except OSError as exc:
+        return False, None, f"Não foi possível ler a configuração do firmware: {exc}"
+    if value not in {"0", "1"}:
+        return False, None, "O firmware retornou um estado desconhecido."
+    return True, value == "1", "Configuração lida diretamente do firmware Samsung."
+
+def set_power_on_lid_open(enabled: bool) -> tuple[bool, str]:
+    if not isinstance(enabled, bool):
+        return False, "Estado inválido."
+    supported, _current, status = power_on_lid_open_state()
+    if not supported:
+        return False, status
+    helper = lid_helper_path()
+    if not helper:
+        return False, "O auxiliar administrativo não está instalado. Instale o pacote DEB."
+    if not shutil.which("pkexec"):
+        return False, "pkexec/Polkit não está disponível nesta sessão."
+    action = "power-on-lid-open:on" if enabled else "power-on-lid-open:off"
+    return run(["pkexec", helper, action], timeout=30)
+
 def night_light_supported() -> bool:
     return shutil.which("gammastep") is not None
 

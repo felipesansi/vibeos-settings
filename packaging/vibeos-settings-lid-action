@@ -6,7 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default"}
+ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default", "power-on-lid-open:on", "power-on-lid-open:off"}
+POWER_ON_LID_OPEN = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/power_on_lid_open/current_value")
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
 def reload_logind() -> str:
@@ -26,6 +27,22 @@ def main() -> int:
         print("Ação inválida.", file=sys.stderr)
         return 2
     action = sys.argv[1]
+    if action in {"power-on-lid-open:on", "power-on-lid-open:off"}:
+        if not POWER_ON_LID_OPEN.is_file():
+            print("O driver Samsung não expôs o controle Power On Lid Open.", file=sys.stderr)
+            return 3
+        expected = "1" if action.endswith(":on") else "0"
+        try:
+            POWER_ON_LID_OPEN.write_text(expected + "\n", encoding="ascii")
+            actual = POWER_ON_LID_OPEN.read_text(encoding="ascii").strip()
+        except OSError as exc:
+            print("Falha ao gravar configuração no firmware: " + str(exc), file=sys.stderr)
+            return 1
+        if actual != expected:
+            print("O firmware não confirmou o novo estado.", file=sys.stderr)
+            return 1
+        print("Ligar ao abrir a tampa " + ("ativado." if expected == "1" else "desativado."))
+        return 0
     if action in {"suspend-now", "hibernate-now"}:
         system_action = "suspend" if action == "suspend-now" else "hibernate"
         result = subprocess.run(

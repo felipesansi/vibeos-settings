@@ -70,7 +70,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.nav_buttons[page_id] = button
             sidebar.append(button)
         sidebar.append(Gtk.Box(vexpand=True))
-        footer = Gtk.Label(label="VibeOS Settings · 0.5.0")
+        footer = Gtk.Label(label="VibeOS Settings · 0.6.0")
         footer.add_css_class("dim-label")
         footer.set_halign(Gtk.Align.START)
         sidebar.append(footer)
@@ -157,6 +157,51 @@ class SettingsWindow(Gtk.ApplicationWindow):
         frame.append(buttons)
         self.content.append(frame)
 
+    def power_on_lid_open_control(self, enabled: bool):
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        frame.add_css_class("info-card")
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        title = Gtk.Label(label="Ligar ao abrir a tampa (mesmo desligado)")
+        title.add_css_class("card-value")
+        title.set_halign(Gtk.Align.START)
+        title.set_hexpand(True)
+        switch = Gtk.Switch(active=enabled)
+        switch.set_valign(Gtk.Align.CENTER)
+        row.append(title)
+        row.append(switch)
+        frame.append(row)
+        detail = Gtk.Label(label="Altera a opção persistente do firmware Samsung. Não controla a suspensão do Linux.")
+        detail.add_css_class("dim-label")
+        detail.set_halign(Gtk.Align.START)
+        detail.set_wrap(True)
+        frame.append(detail)
+        self._power_lid_switch_handler = switch.connect("notify::active", self.on_power_on_lid_open_changed)
+        self._power_lid_switch = switch
+        self.content.append(frame)
+
+    def on_power_on_lid_open_changed(self, switch, _pspec):
+        enabled = switch.get_active()
+        switch.set_sensitive(False)
+        ok, message = advanced.set_power_on_lid_open(enabled)
+        if ok:
+            supported, current, status = advanced.power_on_lid_open_state()
+            if not supported or current != enabled:
+                ok = False
+                message = "O firmware não confirmou a alteração. " + status
+        if not ok:
+            switch.handler_block(self._power_lid_switch_handler)
+            switch.set_active(not enabled)
+            switch.handler_unblock(self._power_lid_switch_handler)
+        switch.set_sensitive(True)
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True,
+            message_type=Gtk.MessageType.INFO if ok else Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE,
+            text="Configuração atualizada" if ok else "Não foi possível alterar o firmware",
+        )
+        dialog.format_secondary_text(message)
+        dialog.connect("response", lambda window, _response: window.destroy())
+        dialog.present()
     def run_action(self, _button, action):
         if action.startswith("lid:"):
             verb = action.split(":", 1)[1]
@@ -234,6 +279,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
         elif page_id == "power":
             self.heading("Energia e bateria", "Consulte a bateria e altere o perfil quando suportado.")
             self.card("Bateria", get_battery_status())
+            lid_supported, lid_enabled, lid_status = advanced.power_on_lid_open_state()
+            if lid_supported:
+                self.power_on_lid_open_control(lid_enabled)
+            else:
+                self.card("Ligar ao abrir a tampa (mesmo desligado)", lid_status + " O controle só aparece quando o driver Samsung disponibilizar o atributo de firmware.")
             if info["power_profiles"]:
                 self.action_row("Perfil de energia", "Escolha um perfil disponibilizado pelo sistema.",
                     [("Economia", "profile:power-saver"), ("Equilibrado", "profile:balanced"), ("Desempenho", "profile:performance")])

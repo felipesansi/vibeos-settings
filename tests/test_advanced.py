@@ -28,7 +28,7 @@ class AdvancedTests(unittest.TestCase):
     def test_power_on_lid_open_reads_firmware_boolean(self):
         fake_path = Mock()
         fake_path.is_file.return_value = True
-        fake_path.read_text.return_value = "1\\n"
+        fake_path.read_text.return_value = "1"
         with patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH", fake_path):
             supported, value, _message = advanced.power_on_lid_open_state()
         self.assertTrue(supported)
@@ -37,7 +37,7 @@ class AdvancedTests(unittest.TestCase):
     def test_power_on_lid_open_rejects_unknown_firmware_value(self):
         fake_path = Mock()
         fake_path.is_file.return_value = True
-        fake_path.read_text.return_value = "2\\n"
+        fake_path.read_text.return_value = "2"
         with patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH", fake_path):
             supported, value, message = advanced.power_on_lid_open_state()
         self.assertFalse(supported)

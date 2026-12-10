@@ -6,8 +6,7 @@ Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 
 - Interface GTK 4 com tema escuro, contraste aprimorado, cartões e navegação com seção ativa.
 - Ícone próprio no menu de aplicativos do Linux Mint.
-
-A versão 0.5 reúne o tema escuro, ícone próprio, melhorias de navegação e correções de detecção de perfis ICC, mantendo os controles de hardware já existentes.
+- Controle Samsung Power On Lid Open validado no hardware compatível; requer o driver `samsung-galaxybook` e autorização Polkit.
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
 - Brilho de tela via brightnessctl.

@@ -69,7 +69,7 @@ bash packaging/build-deb.sh
 O pacote será criado em `dist/vibeos-settings_0.6.0_all.deb`. Para instalar manualmente:
 
 ```bash
-sudo apt install ./dist/vibeos-settings_0.5.0_all.deb
+sudo apt install ./dist/vibeos-settings_0.6.0_all.deb
 ```
 
 A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação do administrador via Polkit. Não execute o aplicativo inteiro como root.

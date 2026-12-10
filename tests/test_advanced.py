@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+
 from vibesettings import advanced
 
 
@@ -22,11 +23,23 @@ class AdvancedTests(unittest.TestCase):
         self.assertIn("não disponibilizou", message)
 
     def test_power_on_lid_open_reads_firmware_boolean(self):
-        with patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.is_file", return_value=True), \\
-             patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.read_text", return_value="1\\n"):
+        with (
+            patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.is_file", return_value=True),
+            patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.read_text", return_value="1\\n"),
+        ):
             supported, value, _message = advanced.power_on_lid_open_state()
         self.assertTrue(supported)
         self.assertTrue(value)
+
+    def test_power_on_lid_open_rejects_unknown_firmware_value(self):
+        with (
+            patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.is_file", return_value=True),
+            patch("vibesettings.advanced.POWER_ON_LID_OPEN_PATH.read_text", return_value="2\\n"),
+        ):
+            supported, value, message = advanced.power_on_lid_open_state()
+        self.assertFalse(supported)
+        self.assertIsNone(value)
+        self.assertIn("desconhecido", message)
 
     def test_night_temperature_allowlist(self):
         ok, message = advanced.set_night_temperature(2700)
@@ -53,7 +66,7 @@ Object Path: /org/freedesktop/ColorManager/devices/display_two
 Device ID: display_two
 Profile 1: /org/freedesktop/ColorManager/profiles/profile_p3
 """
-        with patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/colormgr"), \
+        with patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/colormgr"), \\
              patch("vibesettings.advanced.run", return_value=(True, device_output)):
             options = advanced.color_profile_options()
         self.assertEqual(

@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from vibesettings import advanced
@@ -52,16 +54,14 @@ class AdvancedTests(unittest.TestCase):
 
 
     def test_battery_charge_limit_detects_kernel_attribute(self):
-        fake_root = Mock()
-        fake_battery = Mock()
-        fake_attribute = Mock()
-        fake_root.is_dir.return_value = True
-        fake_root.glob.return_value = [fake_battery]
-        fake_battery.__truediv__ = Mock(return_value=fake_attribute)
-        fake_attribute.is_file.return_value = True
-        fake_attribute.read_text.return_value = "85"
-        with patch("vibesettings.advanced.BATTERY_CHARGE_LIMIT_ROOT", fake_root):
-            supported, limit, _message = advanced.battery_charge_limit_state()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            battery = root / "BAT0"
+            battery.mkdir()
+            attribute = battery / "charge_control_end_threshold"
+            attribute.write_text("85", encoding="ascii")
+            with patch("vibesettings.advanced.BATTERY_CHARGE_LIMIT_ROOT", root):
+                supported, limit, _message = advanced.battery_charge_limit_state()
         self.assertTrue(supported)
         self.assertEqual(limit, 85)
 

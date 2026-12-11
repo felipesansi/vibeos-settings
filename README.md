@@ -7,6 +7,7 @@ Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 - Interface GTK 4 com tema escuro, contraste aprimorado, cartões e navegação com seção ativa.
 - Ícone próprio no menu de aplicativos do Linux Mint.
 - Controle Samsung Power On Lid Open validado no hardware compatível; requer o driver `samsung-galaxybook` e autorização Polkit.
+- Controle de limite de carga da bateria em 85% ou 100%, quando o kernel expõe `charge_control_end_threshold`; alteração protegida por Polkit.
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
 - Brilho de tela via brightnessctl.
@@ -75,6 +76,7 @@ A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação
 
 ## Limitações importantes
 
+- O limite de carga em 85%/100% depende de o driver do equipamento expor `charge_control_end_threshold` em `/sys/class/power_supply/BAT*/`; o aplicativo não simula suporte quando o atributo não existe.
 - O controle de ligar ao abrir a tampa depende do suporte do firmware e do driver `samsung-galaxybook`; se o kernel não expuser `power_on_lid_open`, o aplicativo informa que o controle não está disponível em vez de simular uma alteração.
 - A ação ao fechar a tampa grava um override do systemd-logind com autenticação Polkit e confirmação na interface. É necessário reiniciar o computador para aplicar. Hibernação só funciona se estiver configurada no sistema; políticas do fabricante/dock podem prevalecer.
 - O modo noturno é manual nesta versão; agendamento automático ainda não está implementado. Gammastep depende do compositor e da sessão X11/Wayland.

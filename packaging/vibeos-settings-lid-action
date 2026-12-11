@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default", "power-on-lid-open:on", "power-on-lid-open:off"}
+ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default", "power-on-lid-open:on", "power-on-lid-open:off", "battery-charge-limit:85", "battery-charge-limit:100"}
 POWER_ON_LID_OPEN = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/power_on_lid_open/current_value")
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
@@ -27,6 +27,28 @@ def main() -> int:
         print("Ação inválida.", file=sys.stderr)
         return 2
     action = sys.argv[1]
+    if action.startswith("battery-charge-limit:"):
+        limit = action.split(":", 1)[1]
+        if limit not in {"85", "100"}:
+            print("Limite de carga inválido.", file=sys.stderr)
+            return 2
+        root = Path("/sys/class/power_supply")
+        targets = sorted(root.glob("BAT*/charge_control_end_threshold"))
+        if not targets:
+            print("O kernel não disponibilizou controle de limite de carga.", file=sys.stderr)
+            return 3
+        target = targets[0]
+        try:
+            target.write_text(limit + "\\n", encoding="ascii")
+            actual = target.read_text(encoding="ascii").strip()
+        except OSError as exc:
+            print("Falha ao gravar o limite de carga: " + str(exc), file=sys.stderr)
+            return 1
+        if actual != limit:
+            print("O driver não confirmou o novo limite de carga.", file=sys.stderr)
+            return 1
+        print("Limite máximo de carga ajustado para " + limit + "%.")
+        return 0
     if action in {"power-on-lid-open:on", "power-on-lid-open:off"}:
         if not POWER_ON_LID_OPEN.is_file():
             print("O driver Samsung não expôs o controle Power On Lid Open.", file=sys.stderr)

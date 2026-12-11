@@ -237,6 +237,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
             ok, message = advanced.set_lid_action(action.split(":", 1)[1])
         elif action == "night:reset":
             ok, message = advanced.reset_night_temperature()
+        elif action.startswith("battery:"):
+            ok, message = advanced.set_battery_charge_limit(int(action.split(":", 1)[1]))
         elif action.startswith("night:"):
             ok, message = advanced.set_night_temperature(int(action.split(":", 1)[1]))
         elif action.startswith("audio:"):
@@ -279,6 +281,16 @@ class SettingsWindow(Gtk.ApplicationWindow):
         elif page_id == "power":
             self.heading("Energia e bateria", "Consulte a bateria e altere o perfil quando suportado.")
             self.card("Bateria", get_battery_status())
+            charge_supported, charge_limit, charge_status = advanced.battery_charge_limit_state()
+            if charge_supported:
+                self.card("Limite atual de carga", f"{charge_limit}%")
+                self.action_row(
+                    "Proteção da bateria",
+                    "85% reduz o tempo em alta tensão e pode ajudar a preservar a capacidade ao longo dos ciclos. 100% libera a carga completa. A alteração é gravada no controlador do fabricante via Polkit.",
+                    [("Limitar em 85%", "battery:85"), ("Permitir 100%", "battery:100")],
+                )
+            else:
+                self.card("Limite de carga (85% / 100%)", charge_status + " O controle aparece somente quando o kernel expõe o atributo de carga.")
             lid_supported, lid_enabled, lid_status = advanced.power_on_lid_open_state()
             if lid_supported:
                 self.power_on_lid_open_control(lid_enabled)

@@ -1,4 +1,6 @@
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from vibesettings import advanced
@@ -49,6 +51,36 @@ class AdvancedTests(unittest.TestCase):
             ok, message = advanced.set_power_on_lid_open(1)
         self.assertFalse(ok)
         self.assertIn("inválido", message)
+
+
+    def test_battery_charge_limit_detects_kernel_attribute(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            battery = root / "BAT0"
+            battery.mkdir()
+            attribute = battery / "charge_control_end_threshold"
+            attribute.write_text("85", encoding="ascii")
+            with patch("vibesettings.advanced.BATTERY_CHARGE_LIMIT_ROOT", root):
+                supported, limit, _message = advanced.battery_charge_limit_state()
+        self.assertTrue(supported)
+        self.assertEqual(limit, 85)
+
+    def test_battery_charge_limit_reports_unsupported_hardware(self):
+        fake_root = Mock()
+        fake_root.is_dir.return_value = True
+        fake_root.glob.return_value = []
+        with patch("vibesettings.advanced.BATTERY_CHARGE_LIMIT_ROOT", fake_root):
+            supported, limit, message = advanced.battery_charge_limit_state()
+        self.assertFalse(supported)
+        self.assertIsNone(limit)
+        self.assertIn("não disponibilizou", message)
+
+    def test_battery_charge_limit_only_accepts_85_or_100(self):
+        with patch("vibesettings.advanced.battery_charge_limit_state", return_value=(True, 85, "ok")), patch("vibesettings.advanced.lid_helper_path", return_value="/helper"), patch("vibesettings.advanced.shutil.which", return_value="/usr/bin/pkexec"), patch("vibesettings.advanced.run", return_value=(True, "ok")) as run:
+            self.assertFalse(advanced.set_battery_charge_limit(90)[0])
+            run.assert_not_called()
+            self.assertTrue(advanced.set_battery_charge_limit(100)[0])
+            run.assert_called_once_with(["pkexec", "/helper", "battery-charge-limit:100"], timeout=30)
 
     def test_night_temperature_allowlist(self):
         ok, message = advanced.set_night_temperature(2700)

@@ -158,3 +158,38 @@ def set_keyboard_backlight(device: str, value: int) -> tuple[bool, str]:
     if not shutil.which("brightnessctl"):
         return False, "Instale brightnessctl para controlar a iluminação."
     return run(["brightnessctl", "-d", device, "set", str(value)])
+
+
+BATTERY_CHARGE_LIMIT_ROOT = Path("/sys/class/power_supply")
+
+def battery_charge_limit_state() -> tuple[bool, int | None, str]:
+    """Detect a kernel-exposed writable charge threshold; do not assume hardware support."""
+    if not BATTERY_CHARGE_LIMIT_ROOT.is_dir():
+        return False, None, "O sistema não expôs dispositivos de bateria."
+    for battery in sorted(BATTERY_CHARGE_LIMIT_ROOT.glob("BAT*")):
+        attribute = battery / "charge_control_end_threshold"
+        if not attribute.is_file():
+            continue
+        try:
+            raw = attribute.read_text(encoding="ascii").strip()
+            value = int(raw)
+        except (OSError, ValueError) as exc:
+            return False, None, f"Não foi possível ler o limite de carga: {exc}"
+        if value not in range(1, 101):
+            return False, None, "O driver retornou um limite de carga inválido."
+        return True, value, f"Limite exposto pelo kernel em {attribute}."
+    return False, None, "O driver/firmware não disponibilizou charge_control_end_threshold."
+
+def set_battery_charge_limit(limit: int) -> tuple[bool, str]:
+    if type(limit) is not int or limit not in {85, 100}:
+        return False, "Limite inválido. Use somente 85% ou 100%."
+    supported, _current, status = battery_charge_limit_state()
+    if not supported:
+        return False, status
+    helper = lid_helper_path()
+    if not helper:
+        return False, "O auxiliar administrativo não está instalado. Instale o pacote DEB."
+    if not shutil.which("pkexec"):
+        return False, "pkexec/Polkit não está disponível nesta sessão."
+    action = f"battery-charge-limit:{limit}"
+    return run(["pkexec", helper, action], timeout=30)

@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 from __future__ import annotations
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -8,6 +9,11 @@ from pathlib import Path
 
 ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default", "power-on-lid-open:on", "power-on-lid-open:off"}
 POWER_ON_LID_OPEN = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/power_on_lid_open/current_value")
+BLOCK_RECORDING = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/block_recording/current_value")
+CHARGE_LIMIT_ROOT = Path("/sys/class/power_supply")
+
+def charge_limit_path() -> Path | None:
+    return next((p / "charge_control_end_threshold" for p in sorted(CHARGE_LIMIT_ROOT.glob("BAT*")) if (p / "charge_control_end_threshold").is_file()), None)
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
 def reload_logind() -> str:
@@ -23,11 +29,15 @@ def main() -> int:
     if os.geteuid() != 0:
         print("Este auxiliar precisa ser iniciado pelo Polkit.", file=sys.stderr)
         return 1
-    if len(sys.argv) != 2 or sys.argv[1] not in ALLOWED:
+    if len(sys.argv) != 2:
         print("Ação inválida.", file=sys.stderr)
         return 2
     action = sys.argv[1]
-    if action in {"power-on-lid-open:on", "power-on-lid-open:off"}:
+    samsung_action = re.fullmatch(r"samsung:(power-on-lid-open:(on|off)|block-recording:(on|off)|charge-limit:(60|80|85|100))", action)
+    if action not in ALLOWED and not samsung_action:
+        print("Ação inválida.", file=sys.stderr)
+        return 2
+    if action in {"power-on-lid-open:on", "power-on-lid-open:off", "samsung:power-on-lid-open:on", "samsung:power-on-lid-open:off"}:
         if not POWER_ON_LID_OPEN.is_file():
             print("O driver Samsung não expôs o controle Power On Lid Open.", file=sys.stderr)
             return 3
@@ -42,6 +52,39 @@ def main() -> int:
             print("O firmware não confirmou o novo estado.", file=sys.stderr)
             return 1
         print("Ligar ao abrir a tampa " + ("ativado." if expected == "1" else "desativado."))
+        return 0
+    if action.startswith("samsung:block-recording:"):
+        if not BLOCK_RECORDING.is_file():
+            print("O firmware Samsung não expôs Block Recording.", file=sys.stderr)
+            return 3
+        expected = "1" if action.endswith(":on") else "0"
+        try:
+            BLOCK_RECORDING.write_text(expected + "\n", encoding="ascii")
+            actual = BLOCK_RECORDING.read_text(encoding="ascii").strip()
+        except OSError as exc:
+            print("Falha ao alterar o bloqueio de câmera/microfone: " + str(exc), file=sys.stderr)
+            return 1
+        if actual != expected:
+            print("O firmware não confirmou o estado de privacidade.", file=sys.stderr)
+            return 1
+        print("Bloqueio de câmera e microfone " + ("ativado." if expected == "1" else "desativado."))
+        return 0
+    if action.startswith("samsung:charge-limit:"):
+        expected = action.rsplit(":", 1)[1]
+        charge_path = charge_limit_path()
+        if charge_path is None:
+            print("O kernel não disponibilizou o limite de carga.", file=sys.stderr)
+            return 3
+        try:
+            charge_path.write_text(expected + "\n", encoding="ascii")
+            actual = charge_path.read_text(encoding="ascii").strip()
+        except OSError as exc:
+            print("Falha ao alterar o limite de carga: " + str(exc), file=sys.stderr)
+            return 1
+        if actual != expected:
+            print("O controlador de bateria não confirmou o limite solicitado.", file=sys.stderr)
+            return 1
+        print("Limite de carga ajustado para " + expected + "%.")
         return 0
     if action in {"suspend-now", "hibernate-now"}:
         system_action = "suspend" if action == "suspend-now" else "hibernate"

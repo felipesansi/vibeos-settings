@@ -2,11 +2,12 @@
 
 Central de configurações GTK 4 para Linux Mint e distribuições compatíveis.
 
-## Recursos da versão 0.6.0
+## Recursos da versão 0.7.0
 
 - Interface GTK 4 com tema escuro, contraste aprimorado, cartões e navegação com seção ativa.
 - Ícone próprio no menu de aplicativos do Linux Mint.
-- Controle Samsung Power On Lid Open validado no hardware compatível; requer o driver `samsung-galaxybook` e autorização Polkit.
+- Samsung Device Center: detecção do driver `samsung-galaxybook`, controles de firmware Power On Lid Open e Block Recording, limite de carga da bateria, saúde estimada, perfis de energia e diagnóstico de recursos.
+- Alterações em firmware e limite de carga usam auxiliar administrativo com allowlist e autenticação Polkit; nenhum controle é alterado automaticamente.
 
 - Visão geral do sistema, kernel, arquitetura e bateria.
 - Brilho de tela via brightnessctl.
@@ -65,13 +66,23 @@ O script gera o pacote DEB e instala o VibeOS Settings no sistema. Depois, abra 
 bash packaging/build-deb.sh
 ```
 
-O pacote será criado em `dist/vibeos-settings_0.6.0_all.deb`. Para instalar manualmente:
+O pacote será criado em `dist/vibeos-settings_0.7.0_all.deb`. Para instalar manualmente:
 
 ```bash
-sudo apt install ./dist/vibeos-settings_0.6.0_all.deb
+sudo apt install ./dist/vibeos-settings_0.7.0_all.deb
 ```
 
 A ação da tampa usa o auxiliar instalado pelo pacote e solicita autenticação do administrador via Polkit. Não execute o aplicativo inteiro como root.
+
+## Samsung Device Center
+
+- A página aparece quando o driver `samsung_galaxybook` ou o fabricante Samsung é detectado.
+- Power On Lid Open e Block Recording só aparecem como controles quando o kernel expõe os atributos correspondentes em `/sys/class/firmware-attributes`.
+- Block Recording em `1` bloqueia câmera e microfone; em `0` permite o uso.
+- O limite de carga é exibido somente quando `charge_control_end_threshold` existe. A interface oferece 60%, 80%, 85% e 100%; o firmware/controlador pode recusar valores não suportados.
+- A saúde da bateria é uma estimativa calculada a partir de `charge_full` e `charge_full_design`; ciclos e capacidade dependem do controlador.
+- USB Charging e iluminação do teclado são mostrados somente quando o kernel expõe os respectivos controles. Não são simulados.
+- Perfis de energia usam `power-profiles-daemon`; não são modos proprietários Samsung quando o firmware não oferece `platform_profile`.
 
 ## Limitações importantes
 

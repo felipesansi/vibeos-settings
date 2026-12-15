@@ -111,7 +111,7 @@ def power_profile_info() -> tuple[str | None, list[str]]:
     available = []
     if listed.returncode == 0:
         for profile in ("power-saver", "balanced", "performance"):
-            if re.search(rf"(?m)^\\s*[*]?\\s*{re.escape(profile)}\\s*:", listed.stdout):
+            if re.search(rf"(?m)^\s*[*]?\s*{re.escape(profile)}\s*:", listed.stdout):
                 available.append(profile)
     return active, available
 

@@ -12,6 +12,11 @@ RECORDING_ATTRIBUTE = "block_recording"
 CHARGE_LIMIT_VALUES = (60, 80, 85, 100)
 
 
+def is_supported_device() -> bool:
+    model = read(Path("/sys/class/dmi/id/sys_vendor")) or ""
+    return "samsung" in model.lower() or Path("/sys/module/samsung_galaxybook").exists()
+
+
 def read(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8").strip()

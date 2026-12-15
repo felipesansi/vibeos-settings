@@ -3,11 +3,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gio, Gdk
 from .system_probe import collect_system_info, get_battery_status, get_tool_status
-from . import controls, advanced
+from . import controls, advanced, samsung
 
 PAGES = [
     ("overview", "Visão geral", "go-home-symbolic"),
     ("power", "Energia e bateria", "battery-symbolic"),
+    ("samsung", "Samsung Device Center", "computer-symbolic"),
     ("display", "Tela", "video-display-symbolic"),
     ("sound", "Som", "audio-volume-high-symbolic"),
     ("network", "Rede e Wi-Fi", "network-wireless-symbolic"),
@@ -56,6 +57,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
         root.append(scroller)
         self.nav_buttons = {}
         for page_id, title, icon in PAGES:
+            if page_id == "samsung" and not samsung.is_supported_device():
+                continue
             button = Gtk.Button()
             row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             row.append(Gtk.Image.new_from_icon_name(icon))
@@ -231,7 +234,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.execute_action(action)
 
     def execute_action(self, action):
-        if action.startswith("profile:"):
+        if action.startswith("samsung:"):
+            ok, message = samsung.perform_action(action.split(":", 1)[1])
+        elif action.startswith("profile:"):
             ok, message = controls.set_power_profile(action.split(":", 1)[1])
         elif action.startswith("lid:"):
             ok, message = advanced.set_lid_action(action.split(":", 1)[1])
@@ -296,6 +301,48 @@ class SettingsWindow(Gtk.ApplicationWindow):
             self.action_row("Ações imediatas", "Solicita autenticação via Polkit antes de enviar a ação ao systemd.",
                 [("Suspender agora", "lid:suspend-now"), ("Hibernar agora", "lid:hibernate-now")])
             self.card("Observação", "A hibernação só funciona se estiver configurada no sistema. Docking stations e políticas corporativas podem sobrescrever a ação.")
+        elif page_id == "samsung":
+            self.heading("Samsung Device Center", "Controles de firmware e hardware disponibilizados pelo driver nativo Samsung Galaxy Book.")
+            model = samsung.read(Path("/sys/class/dmi/id/product_name")) or "Samsung"
+            self.card("Equipamento detectado", model)
+            battery = samsung.battery_info()
+            if battery.get("present"):
+                health = battery.get("health_percent")
+                health_text = f"{health:.1f}%" if health is not None else "Não calculada"
+                self.card("Saúde estimada da bateria", f"{health_text} · {battery.get('cycles') or 'Ciclos desconhecidos'} ciclos")
+                self.card("Bateria", f"{battery.get('capacity')}% · {battery.get('status') or 'Estado desconhecido'} · Capacidade máxima {battery.get('charge_full')} / projeto {battery.get('charge_full_design')} µAh")
+                if battery.get("charge_limit_supported"):
+                    self.card("Limite atual de carga", f"{battery.get('charge_limit')}%")
+                    self.action_row("Limite de carregamento", "Escolha um limite. A alteração requer autenticação administrativa.", [("60%", "samsung:charge:60"), ("80%", "samsung:charge:80"), ("85%", "samsung:charge:85"), ("100%", "samsung:charge:100")])
+                else:
+                    self.card("Limite de carregamento", "O kernel não disponibilizou charge_control_end_threshold.")
+            else:
+                self.card("Bateria", "Nenhuma bateria compatível detectada.")
+            lid = samsung.firmware_attribute(samsung.LID_ATTRIBUTE)
+            if lid["supported"]:
+                current = "Ativado" if lid["value"] == "1" else "Desativado"
+                self.action_row("Ligar ao abrir a tampa", f"Estado lido do firmware: {current}. Opção persistente mesmo com o notebook desligado.", [("Ativar", "samsung:lid:on"), ("Desativar", "samsung:lid:off")])
+            else:
+                self.card("Ligar ao abrir a tampa", "Atributo power_on_lid_open não exposto.")
+            recording = samsung.firmware_attribute(samsung.RECORDING_ATTRIBUTE)
+            if recording["supported"]:
+                blocked = recording["value"] == "1"
+                state = "ATIVADO" if blocked else "DESATIVADO"
+                self.action_row("Privacidade de câmera e microfone", f"Bloqueio de gravação: {state}. Ativar bloqueia câmera e microfone pelo firmware Samsung.", [("Bloquear", "samsung:recording:on"), ("Permitir", "samsung:recording:off")])
+            else:
+                self.card("Privacidade de câmera e microfone", "O firmware não expôs block_recording.")
+            active_profile, profiles = samsung.power_profile_info()
+            if profiles:
+                self.action_row("Perfil de energia", f"Perfil atual: {active_profile or 'desconhecido'}", [("Economia", "samsung:profile:power-saver"), ("Equilibrado", "samsung:profile:balanced"), ("Desempenho", "samsung:profile:performance")])
+            else:
+                self.card("Perfis de energia", "power-profiles-daemon não informou perfis disponíveis.")
+            backlights = samsung.keyboard_backlights()
+            self.card("Iluminação do teclado", "; ".join(f"{d}: {v}/{m}" for d, v, m in backlights) if backlights else "Nenhum LED kbd_backlight foi exposto pelo kernel.")
+            usb = samsung.firmware_attribute("usb_charging")
+            self.card("USB Charging", f"Estado: {usb.get('value')}" if usb["supported"] else "Não disponibilizado pelo firmware deste X30.")
+            for label, value in samsung.diagnostics():
+                self.card(label, value)
+            self.card("Segurança", "As alterações exigem clique explícito e autenticação Polkit. Abrir esta página não modifica configurações.")
         elif page_id == "display":
             self.heading("Tela", "Ajuste o brilho pelo controlador reconhecido pelo sistema.")
             self.card("Estado atual", controls.brightness_status())

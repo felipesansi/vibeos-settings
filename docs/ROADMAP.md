@@ -22,7 +22,7 @@
 - [ ] Suspensão/hibernação sob teste em hardware real.
 - [ ] Integração D-Bus assíncrona para NetworkManager, BlueZ e UPower.
 
-## 1.0 — Distribuição e validação
+## 0.7 — Samsung Device Center\n- [x] Detecção do driver Samsung Galaxy Book e atributos de firmware disponíveis.\n- [x] Controles Polkit para Power On Lid Open e Block Recording.\n- [x] Leitura da saúde estimada, ciclos e limite de carga da bateria.\n- [x] Controle de limite de carga com allowlist de valores e confirmação de leitura.\n- [x] Exibição condicional de perfis de energia, teclado iluminado e USB Charging.\n- [ ] Validação física de cada escrita de firmware e limite de carga no X30.\n\n## 1.0 — Distribuição e validação
 - [x] Script de geração do pacote DEB.
 - [x] CI para sintaxe, testes e geração de artefato DEB.
 - [ ] Testes em Linux Mint Cinnamon no equipamento-alvo.

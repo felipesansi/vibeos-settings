@@ -30,11 +30,11 @@ def main() -> int:
         print("Ação inválida.", file=sys.stderr)
         return 2
     action = sys.argv[1]
-    samsung_action = re.fullmatch(r"samsung:(block-recording:(on|off)|charge-limit:(60|80|85|100))", action)
+    samsung_action = re.fullmatch(r"samsung:(power-on-lid-open:(on|off)|block-recording:(on|off)|charge-limit:(60|80|85|100))", action)
     if action not in ALLOWED and not samsung_action:
         print("Ação inválida.", file=sys.stderr)
         return 2
-    if action in {"power-on-lid-open:on", "power-on-lid-open:off"}:
+    if action in {"power-on-lid-open:on", "power-on-lid-open:off", "samsung:power-on-lid-open:on", "samsung:power-on-lid-open:off"}:
         if not POWER_ON_LID_OPEN.is_file():
             print("O driver Samsung não expôs o controle Power On Lid Open.", file=sys.stderr)
             return 3

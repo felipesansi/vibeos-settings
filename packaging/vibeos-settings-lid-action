@@ -10,7 +10,10 @@ from pathlib import Path
 ALLOWED = {"suspend", "hibernate", "ignore", "poweroff", "suspend-now", "hibernate-now", "default", "power-on-lid-open:on", "power-on-lid-open:off"}
 POWER_ON_LID_OPEN = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/power_on_lid_open/current_value")
 BLOCK_RECORDING = Path("/sys/class/firmware-attributes/samsung-galaxybook/attributes/block_recording/current_value")
-CHARGE_LIMIT = Path("/sys/class/power_supply/BAT1/charge_control_end_threshold")
+CHARGE_LIMIT_ROOT = Path("/sys/class/power_supply")
+
+def charge_limit_path() -> Path | None:
+    return next((p / "charge_control_end_threshold" for p in sorted(CHARGE_LIMIT_ROOT.glob("BAT*")) if (p / "charge_control_end_threshold").is_file()), None)
 CONFIG = Path("/etc/systemd/logind.conf.d/90-vibeos-settings.conf")
 
 def reload_logind() -> str:
@@ -68,12 +71,13 @@ def main() -> int:
         return 0
     if action.startswith("samsung:charge-limit:"):
         expected = action.rsplit(":", 1)[1]
-        if not CHARGE_LIMIT.is_file():
+        charge_path = charge_limit_path()
+        if charge_path is None:
             print("O kernel não disponibilizou o limite de carga.", file=sys.stderr)
             return 3
         try:
-            CHARGE_LIMIT.write_text(expected + "\n", encoding="ascii")
-            actual = CHARGE_LIMIT.read_text(encoding="ascii").strip()
+            charge_path.write_text(expected + "\n", encoding="ascii")
+            actual = charge_path.read_text(encoding="ascii").strip()
         except OSError as exc:
             print("Falha ao alterar o limite de carga: " + str(exc), file=sys.stderr)
             return 1
